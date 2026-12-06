@@ -23,7 +23,9 @@ describe("runtime configuration escrow", () => {
     });
   });
   it("restricts staged capture to the verified project hostname scope, without redirects or arbitrary URLs", () => {
-    expect(configurationDeploymentUrl(undefined).origin).toBe("https://www.coolinktattoo.pl");
+    expect(configurationDeploymentUrl(undefined).origin).toBe("https://coolinktattoo.studio");
+    expect(configurationDeploymentUrl("https://www.coolinktattoo.pl").origin).toBe("https://www.coolinktattoo.pl");
+    for (const url of ["http://coolinktattoo.studio", "https://coolinktattoo.studio.evil.test", "https://user:pass@coolinktattoo.studio", "https://coolinktattoo.studio:444", "https://coolinktattoo.studio/other", "https://coolinktattoo.studio?x=1"]) expect(() => configurationDeploymentUrl(url)).toThrow();
     expect(configurationDeploymentUrl("https://cool-fkcpob97r-cool-ass.vercel.app").origin).toBe("https://cool-fkcpob97r-cool-ass.vercel.app");
     for (const url of ["http://www.coolinktattoo.pl", "https://www.coolinktattoo.pl.evil.test", "https://cool-fkcpob97r-other.vercel.app", "https://cool-ink-git-main-cool-ass.vercel.app", "https://user:pass@www.coolinktattoo.pl", "https://www.coolinktattoo.pl:444", "https://www.coolinktattoo.pl/other", "https://www.coolinktattoo.pl?x=1"]) expect(() => configurationDeploymentUrl(url)).toThrow();
   });

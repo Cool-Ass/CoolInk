@@ -55,7 +55,8 @@ jobs:
               const audience = "https://www.coolinktattoo.pl/api/cron/recovery-health";
               const deployment = process.env.RECOVERY_DEPLOYMENT_URL;
               if (deployment && !/^https:\/\/cool-[a-z0-9]+-cool-ass\.vercel\.app$/.test(deployment)) throw new Error("Invalid staged target");
-              const endpoint = deployment ? deployment + "/api/cron/recovery-health" : audience;
+              // Audience is a stable identity; only the network destination moves.
+              const endpoint = deployment ? deployment + "/api/cron/recovery-health" : "https://coolinktattoo.studio/api/cron/recovery-health";
               const identityHeaders = await trustedWorkerHeaders(audience, token => core.setSecret(token));
               const response = await fetch(endpoint, { method: "POST", headers: { ...identityHeaders, "Content-Type": "application/json" }, body: JSON.stringify(health), signal: AbortSignal.timeout(30000), redirect: "error" });
               if (!response.ok) throw new Error("Monitor delivery HTTP " + response.status);

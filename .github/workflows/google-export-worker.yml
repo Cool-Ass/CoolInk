@@ -21,10 +21,12 @@ jobs:
         shell: bash
         run: |
           node <<'JS'
-          const endpoint = 'https://www.coolinktattoo.pl/api/cron/google-exports';
+          const endpoint = 'https://coolinktattoo.studio/api/cron/google-exports';
+          // Keep the application identity stable across domain migration/rollback.
+          const audience = 'https://www.coolinktattoo.pl/api/cron/google-exports';
           async function main() {
             const { trustedWorkerHeaders } = await import('./scripts/trustedWorkerHeaders.mjs');
-            const identityHeaders = await trustedWorkerHeaders(endpoint, token => console.log('::add-mask::' + token));
+            const identityHeaders = await trustedWorkerHeaders(audience, token => console.log('::add-mask::' + token));
             const response = await fetch(endpoint, {
               method: 'POST', headers: identityHeaders, redirect: 'error',
               signal: AbortSignal.timeout(290000),

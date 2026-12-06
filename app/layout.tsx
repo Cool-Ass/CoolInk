@@ -27,7 +27,7 @@ const dancingScript = Dancing_Script({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://www.coolinktattoo.pl"),
+  metadataBase: new URL("https://coolinktattoo.studio"),
   title: "CoolInk Tattoo Studio — tatuaże w Zielonej Górze",
   description:
     "CoolInk Tattoo Studio w Zielonej Górze. Indywidualne projekty, realizm, szkic i covery. Sprawdź wolne terminy i obsługuj wizytę online.",
