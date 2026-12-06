@@ -4,6 +4,8 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const endpoint = "https://www.coolinktattoo.pl/api/cron/config-escrow";
+// Stable OIDC audience above; these are the explicitly trusted public aliases.
+const productionHosts = new Set(["coolinktattoo.studio", "www.coolinktattoo.pl"]);
 let captureStage = "guard";
 const allowed = new Set(["SESSION_SECRET", "MFA_ENCRYPTION_KEY", "PRIVATE_MEDIA_SIGNING_KEY", "GOOGLE_CALENDAR_TOKEN_ENCRYPTION_KEYS", "GOOGLE_CALENDAR_TOKEN_ENCRYPTION_KEY", "GOOGLE_CALENDAR_CLIENT_ID", "GOOGLE_CALENDAR_CLIENT_SECRET", "GOOGLE_CALENDAR_REDIRECT_URI", "VAPID_PRIVATE_KEY", "NEXT_PUBLIC_VAPID_PUBLIC_KEY", "VAPID_SUBJECT"]);
 
@@ -109,7 +111,7 @@ async function capture(directory) {
   }));
   captureStage = "recipient-revision";
   if (envelope.context?.recipient !== recipient || !/^[a-f0-9]{40}$/.test(envelope.context?.deploymentSha ?? "")
-    || (deployment.hostname !== "www.coolinktattoo.pl" && envelope.context.deploymentSha !== expectedSha)) throw new Error("Configuration recipient or revision mismatch");
+    || (!productionHosts.has(deployment.hostname) && envelope.context.deploymentSha !== expectedSha)) throw new Error("Configuration recipient or revision mismatch");
   const privateKey = pair.privateKey.export({ format: "pem", type: "pkcs8" });
   captureStage = "envelope-verification";
   const manifest = verifyConfigurationEnvelope(envelope, privateKey, run);
@@ -123,9 +125,9 @@ async function capture(directory) {
 }
 
 export function configurationDeploymentUrl(value) {
-  const deployment = new URL(value || "https://www.coolinktattoo.pl");
+  const deployment = new URL(value || "https://coolinktattoo.studio");
   if (deployment.protocol !== "https:" || deployment.username || deployment.password || deployment.port || deployment.pathname !== "/" || deployment.search || deployment.hash
-    || !(deployment.hostname === "www.coolinktattoo.pl" || /^cool(?:-ink)?-[a-z0-9]{9}-cool-ass\.vercel\.app$/.test(deployment.hostname))) throw new Error("Untrusted deployment URL");
+    || !(productionHosts.has(deployment.hostname) || /^cool(?:-ink)?-[a-z0-9]{9}-cool-ass\.vercel\.app$/.test(deployment.hostname))) throw new Error("Untrusted deployment URL");
   return deployment;
 }
 
