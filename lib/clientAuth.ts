@@ -2,6 +2,8 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { PRIVACY_POLICY_HTML, PRIVACY_POLICY_SLUG, PRIVACY_POLICY_VERSION } from "@/lib/privacyPolicy";
 import { PRIVACY_LOCKED_STATUSES } from "@/lib/privacyExecutionPlan";
+import { clientSessionIsActive } from "@/lib/clientSession";
+import { isClientBlocked } from "@/lib/clientAccess";
 
 export const CLIENT_ACCESS_COOKIE = "coolink_client_access";
 export const CLIENT_REFRESH_COOKIE = "coolink_client_refresh";
@@ -37,11 +39,13 @@ export async function linkAuthenticatedClient(user: SupabaseUser) {
   if (!email || (!user.email_confirmed_at && !user.confirmed_at)) return null;
   const linked = await prisma.client.findUnique({ where: { supabaseUserId: user.id } });
   if (linked) {
+    if (await isClientBlocked(linked.id)) return null;
     const privacy = await prisma.accountDeletionRequest.findUnique({ where: { clientId: linked.id }, select: { status: true } });
     return privacy && PRIVACY_LOCKED_STATUSES.includes(privacy.status) ? null : linked;
   }
   const existing = await prisma.client.findUnique({ where: { email } });
   if (existing) {
+    if (await isClientBlocked(existing.id)) return null;
     const privacy = await prisma.accountDeletionRequest.findUnique({ where: { clientId: existing.id }, select: { status: true } });
     if (privacy && PRIVACY_LOCKED_STATUSES.includes(privacy.status)) return null;
   }
@@ -91,7 +95,9 @@ export async function getCurrentClient() {
   try { res = await supabaseAuth("/user", { headers: { Authorization: `Bearer ${token}` } }); }
   catch { return null; }
   if (!res.ok) return null;
-  return linkAuthenticatedClient(await res.json() as SupabaseUser);
+  const user = await res.json() as SupabaseUser;
+  if (!await clientSessionIsActive(token, user.id)) return null;
+  return linkAuthenticatedClient(user);
 }
 
 export const clientCookieOptions = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, priority: "high" as const, path: "/", maxAge: 60 * 60 * 24 * 14 };

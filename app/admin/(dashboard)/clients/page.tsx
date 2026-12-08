@@ -24,7 +24,7 @@ export default async function ClientsPage() {
   const evaluatedAt = new Date();
   return <div className="studio-page">
     <div className="flex flex-wrap items-center justify-between gap-4"><div><p className="studio-eyebrow">CRM · {clients.length} KLIENTÓW</p><h1 className="studio-page-title">Klienci i projekty</h1><p className="studio-page-description">Centralna baza klientów, projektów, wizyt, wpłat i historii kontaktu.</p></div><NewClientForm /></div>
-    {deletionRequests.length > 0 && <section className="rounded-xl border border-red-400/40 bg-red-500/5 p-3">
+    {deletionRequests.length > 0 && <section id="privacy-requests" className="rounded-xl border border-red-400/40 bg-red-500/5 p-3">
       <p className="text-[10px] tracking-[.14em] text-red-300">WNIOSKI DOTYCZĄCE DANYCH · {deletionRequests.length}</p>
       <h2 className="mt-1 text-lg font-semibold">Prośby o usunięcie konta</h2>
       <p className="mt-2 text-xs text-ink-grey">Odpowiedzialny: właściciel studia. Oceń tożsamość, zakres wniosku i podstawę retencji. Termin przypomnienia: miesiąc od przyjęcia. Dane i pliki nie są automatycznie kasowane.</p>

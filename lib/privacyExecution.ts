@@ -2,12 +2,11 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { privacyRevision } from "@/lib/privacyRevision";
 import { privacyExecutionPlan } from "@/lib/privacyExecutionPlan";
-import { privacyBackupGate } from "@/lib/privacyBackupGate";
 import { deletePrivateProjectMedia } from "@/lib/privateMedia";
 import { randomUUID } from "node:crypto";
 import type { PrivacyReview } from "@/lib/privacyReview";
 
-type Proof = Awaited<ReturnType<typeof privacyBackupGate>>;
+type Proof = { mode: "owner-direct"; authorizedBy: string | null };
 type Job = { version: 1; clientId: string; authId: string | null; email: string; locations: string[]; review: PrivacyReview; proof: Proof; lease: string; leasedAt: string };
 const jobKey = (id: string) => `internal.privacyExecution:${id}`;
 const locked = async (tx: Prisma.TransactionClient, clientId: string, id: string) => {
@@ -17,8 +16,10 @@ const locked = async (tx: Prisma.TransactionClient, clientId: string, id: string
 
 /** Retained legal records stay in place; a CRM tombstone prevents silent FK cascades.
  * External effects are resumable and never rolled back by recreating an Auth user. */
-export async function executePrivacyRequest(id: string, ownerId: string | null, expectedRevision: string, backupRunId: string) {
-  const proof = await privacyBackupGate(backupRunId);
+export async function executePrivacyRequest(id: string, ownerId: string | null, expectedRevision: string) {
+  // The authenticated owner authorizes the reviewed scope by pressing Delete.
+  // Backups are monitored independently; no infrastructure IDs are user inputs.
+  const proof: Proof = { mode: "owner-direct", authorizedBy: ownerId };
   const lease = randomUUID();
   const claimed = await prisma.$transaction(async tx => {
     const initial = await tx.accountDeletionRequest.findUnique({ where: { id } });
@@ -52,7 +53,7 @@ export async function executePrivacyRequest(id: string, ownerId: string | null, 
       const completed = JSON.parse(previous?.value || "null") as { completed?: boolean; retainedScopes?: string[]; retainUntil?: string } | null;
       const expired = completed?.completed === true && completed.retainUntil && Date.parse(completed.retainUntil + "T23:59:59Z") <= Date.now();
       // Releasing statutory data requires both expiry of the previous explicit
-      // retention and a new owner review plus separate execution confirmation.
+      // retention and a new owner review and explicit Delete action.
       const review = privacyExecutionPlan(request.note, {
         financial: expired && completed?.retainedScopes?.includes("financial") ? 0 : financial + vouchers,
         visitDeposits: expired && completed?.retainedScopes?.includes("financial") ? 0 : visitDeposits + vouchers,
@@ -77,7 +78,7 @@ export async function executePrivacyRequest(id: string, ownerId: string | null, 
     }
     await tx.siteSetting.upsert({ where: { key: jobKey(id) }, create: { key: jobKey(id), value: JSON.stringify(job) }, update: { value: JSON.stringify(job) } });
     await tx.accountDeletionRequest.update({ where: { id }, data: { status: "executing" } });
-    await tx.adminAuditLog.create({ data: { adminUserId: ownerId, action: "privacy.execution_started", targetType: "AccountDeletionRequest", targetId: id, summary: "Właściciel osobno potwierdził wykonanie. Zapisy profilu są zablokowane.", metadata: JSON.stringify({ retainedScopes: job.review.retainedScopes, proof }) } });
+    await tx.adminAuditLog.create({ data: { adminUserId: ownerId, action: "privacy.execution_started", targetType: "AccountDeletionRequest", targetId: id, summary: "Właściciel uruchomił trwałe usuwanie zatwierdzonych danych. Zapisy profilu są zablokowane.", metadata: JSON.stringify({ retainedScopes: job.review.retainedScopes, proof }) } });
     return { completed: false as const, job };
   }, { isolationLevel: "Serializable", timeout: 15_000 });
   if (claimed.completed) return { completed: true };

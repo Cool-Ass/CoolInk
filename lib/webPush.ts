@@ -1,5 +1,6 @@
 import webpush from "web-push";
 import { prisma } from "@/lib/prisma";
+import { privatePushPayload } from "@/lib/pushPrivacy";
 
 function configure() {
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
@@ -17,7 +18,7 @@ export async function sendPushToClient(clientId: string, payload: { title: strin
   let sent = 0;
   await Promise.all(subscriptions.map(async (subscription) => {
     try {
-      await webpush.sendNotification({ endpoint: subscription.endpoint, keys: { p256dh: subscription.p256dh, auth: subscription.auth } }, JSON.stringify(payload), { TTL: 60 * 60 * 24, urgency: "high" });
+      await webpush.sendNotification({ endpoint: subscription.endpoint, keys: { p256dh: subscription.p256dh, auth: subscription.auth } }, JSON.stringify(privatePushPayload(payload)), { TTL: 60 * 60 * 24, urgency: "high" });
       sent += 1;
     } catch (error) {
       const statusCode = typeof error === "object" && error && "statusCode" in error ? Number(error.statusCode) : 0;
@@ -35,7 +36,7 @@ export async function sendPushToAdmins(payload: { title: string; body: string; u
     try {
       await webpush.sendNotification(
         { endpoint: subscription.endpoint, keys: { p256dh: subscription.p256dh, auth: subscription.auth } },
-        JSON.stringify(payload),
+        JSON.stringify(privatePushPayload(payload)),
         { TTL: 60 * 60 * 24, urgency: "high" },
       );
       sent += 1;

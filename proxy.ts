@@ -50,7 +50,7 @@ function contentSecurityPolicy(nonce: string) {
 
 function secureResponse(response: NextResponse, nonce: string, htmlRequest: boolean) {
   if (htmlRequest) {
-    const header = process.env.CSP_MODE === "enforce" ? "Content-Security-Policy" : "Content-Security-Policy-Report-Only";
+    const header = process.env.CSP_MODE === "report-only" ? "Content-Security-Policy-Report-Only" : "Content-Security-Policy";
     response.headers.set(header, contentSecurityPolicy(nonce));
   }
   response.headers.set("x-content-type-options", "nosniff");

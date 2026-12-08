@@ -3,6 +3,10 @@ const path = require("path");
 
 const TEST_PROJECT_REF = "cydcxgysqvrvcooboqrw";
 
+function localStack(values) {
+  return process.env.CI === "true" && values.DRY_RUN_LOCAL_STACK === "1";
+}
+
 function loadDryRunEnvironment() {
   const file = path.join(process.cwd(), ".env.dryrun.local");
   const values = {};
@@ -23,7 +27,8 @@ function requireTestProject(values) {
   const url = values.DRY_RUN_SUPABASE_URL;
   let parsed;
   try { parsed = new URL(url); } catch { throw new Error("Invalid isolated Supabase URL."); }
-  if (parsed.origin !== `https://${TEST_PROJECT_REF}.supabase.co` || !["", "/"].includes(parsed.pathname) || parsed.search || parsed.hash || parsed.username || parsed.password) {
+  const expectedOrigin = localStack(values) ? "http://127.0.0.1:54321" : `https://${TEST_PROJECT_REF}.supabase.co`;
+  if (parsed.origin !== expectedOrigin || !["", "/"].includes(parsed.pathname) || parsed.search || parsed.hash || parsed.username || parsed.password) {
     throw new Error(`Refusing to run: DRY_RUN_SUPABASE_URL must point exactly to test project ${TEST_PROJECT_REF}.`);
   }
   if (url.includes("kqqqhasawqodikpzjemy")) throw new Error("Refusing to run against production.");
@@ -37,7 +42,8 @@ function requireTestDatabase(values) {
   try { parsed = new URL(directUrl); } catch { throw new Error("DRY_RUN_DIRECT_URL is not a valid database URL."); }
   const direct = parsed.hostname === `db.${TEST_PROJECT_REF}.supabase.co` && decodeURIComponent(parsed.username) === "postgres";
   const pooler = /^aws-\d+-[a-z0-9-]+\.pooler\.supabase\.com$/.test(parsed.hostname) && decodeURIComponent(parsed.username) === `postgres.${TEST_PROJECT_REF}`;
-  if (!["postgresql:", "postgres:"].includes(parsed.protocol) || (!direct && !pooler) || parsed.pathname !== "/postgres") {
+  const local = parsed.hostname === "127.0.0.1" && parsed.port === "54322" && parsed.username === "postgres";
+  if (!["postgresql:", "postgres:"].includes(parsed.protocol) || !(localStack(values) ? local : (direct || pooler)) || parsed.pathname !== "/postgres" || parsed.hash) {
     throw new Error(`Refusing to run: database must belong exactly to test project ${TEST_PROJECT_REF}.`);
   }
   return directUrl;
