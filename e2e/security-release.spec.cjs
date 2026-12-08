@@ -9,6 +9,16 @@ const prisma = new PrismaClient({ datasources: { db: { url: requireTestDatabase(
 const origin = "http://127.0.0.1:3120";
 const headers = { origin, "sec-fetch-site": "same-origin" };
 const password = `Release!${randomUUID()}Aa1`;
+async function storageAccess(state) {
+  const token = state.cookies.find(cookie => cookie.name === "coolink_client_access").value;
+  const claims = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
+  return prisma.$transaction(async tx => {
+    await tx.$executeRaw`SELECT set_config('request.jwt.claims', ${JSON.stringify({ sub: claims.sub, session_id: claims.session_id, role: "authenticated" })}, true)`;
+    await tx.$executeRawUnsafe("SET LOCAL ROLE authenticated");
+    const result = await tx.$queryRaw`SELECT public.coolink_storage_identity_active() AS allowed`;
+    return result[0].allowed;
+  });
+}
 test.afterAll(async () => { await prisma.$disconnect(); });
 
 test("owner blocking, logout replay and direct reviewed erasure", async ({ request }) => {
@@ -25,8 +35,11 @@ test("owner blocking, logout replay and direct reviewed erasure", async ({ reque
     expect((await request.post("/api/client/auth/login", { headers, data: { email, password } })).status()).toBe(200);
     client = await prisma.client.findUniqueOrThrow({ where: { email } });
     expect((await request.get("/api/client/messages")).status()).toBe(200);
+    const activeState = await request.storageState();
+    expect(await storageAccess(activeState)).toBe(true);
     expect((await owner.patch(`/api/admin/clients/${client.id}/access`, { data: { blocked: true, expectedBlocked: false } })).status()).toBe(200);
     expect((await request.get("/api/client/messages")).status()).toBe(401);
+    expect(await storageAccess(activeState)).toBe(false);
     expect((await request.post("/api/client/auth/login", { headers, data: { email, password } })).status()).toBe(403);
     expect((await owner.patch(`/api/admin/clients/${client.id}/access`, { data: { blocked: false, expectedBlocked: false } })).status()).toBe(409);
     expect((await owner.patch(`/api/admin/clients/${client.id}/access`, { data: { blocked: false, expectedBlocked: true } })).status()).toBe(200);
@@ -35,6 +48,7 @@ test("owner blocking, logout replay and direct reviewed erasure", async ({ reque
     const replay = await playwrightRequest.newContext({ baseURL: origin, storageState: saved }); contexts.push(replay);
     expect((await request.post("/api/client/auth/logout", { headers })).status()).toBe(200);
     expect((await replay.get("/api/client/messages")).status()).toBe(401);
+    expect(await storageAccess(saved)).toBe(false);
     const refresh = saved.cookies.find(cookie => cookie.name === "coolink_client_refresh").value;
     const refreshed = await fetch(`${authUrl}/auth/v1/token?grant_type=refresh_token`, { method: "POST", headers: { apikey: env.DRY_RUN_SUPABASE_PUBLISHABLE_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: refresh }) });
     expect(refreshed.ok).toBe(false);
