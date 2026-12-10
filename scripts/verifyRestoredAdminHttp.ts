@@ -133,6 +133,8 @@ export async function verifyRestoredAdminHttp(prisma: PrismaClient, clientFixtur
       stage = "client-logout";
       const logout = await call("/api/client/auth/logout", { method: "POST", headers: { origin, cookie: clientCookie } });
       if (logout.status !== 200 || !logout.headers.get("set-cookie")?.includes("Max-Age=0")) throw new Error("Restored client logout failed");
+      stage = "client-logout-replay";
+      if ((await call("/api/client/notifications", { headers: { cookie: clientCookie } })).status !== 401) throw new Error("Restored logged-out session was accepted");
     }
     return { productionHttpLogin: true, clientApplicationHttpLogin: Boolean(clientFixture), restoredPrivateObjects: media?.restored.length ?? 0, remappedImages, remappedChatImages, privateMediaHttpServing: Boolean(media && clientFixture), privateChatHttpServing: Boolean(media && clientFixture), mfaChallengeAndRejection: true, sessionRevocation: true, restoredMfaCiphertextUsed: Boolean(material?.mfaSecretEncrypted), sourceMfaEnabled: Boolean(material?.mfaEnabled), fixtureOnlyMfa: !material?.mfaSecretEncrypted };
   } catch {
