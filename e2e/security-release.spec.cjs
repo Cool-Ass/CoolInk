@@ -1,4 +1,4 @@
-const { test, expect, request: playwrightRequest } = require("@playwright/test");
+const { test, expect } = require("@playwright/test");
 const { PrismaClient } = require("@prisma/client");
 const { randomUUID, createHash } = require("node:crypto");
 const bcrypt = require("bcryptjs");
@@ -9,6 +9,22 @@ const prisma = new PrismaClient({ datasources: { db: { url: requireTestDatabase(
 const origin = "http://127.0.0.1:3120";
 const headers = { origin, "sec-fetch-site": "same-origin" };
 const password = `Release!${randomUUID()}Aa1`;
+async function browserSession(browser, contexts, storageState) {
+  const context = await browser.newContext({ storageState });
+  contexts.push(context);
+  const page = await context.newPage();
+  await page.goto(`${origin}/app`);
+  // Chromium accepts Secure cookies on trustworthy loopback HTTP. Standalone
+  // APIRequestContext does not; use real browser fetch without weakening cookies.
+  const call = async (method, path, options = {}) => {
+    const status = await page.evaluate(async ({ method, path, data }) => {
+      const response = await fetch(path, { method, headers: data === undefined ? undefined : { "Content-Type": "application/json" }, body: data === undefined ? undefined : JSON.stringify(data) });
+      return response.status;
+    }, { method, path, data: options.data });
+    return { status: () => status };
+  };
+  return { get: (path, options) => call("GET", path, options), post: (path, options) => call("POST", path, options), patch: (path, options) => call("PATCH", path, options), storageState: () => context.storageState() };
+}
 async function storageAccess(state) {
   const token = state.cookies.find(cookie => cookie.name === "coolink_client_access").value;
   const claims = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
@@ -21,15 +37,16 @@ async function storageAccess(state) {
 }
 test.afterAll(async () => { await prisma.$disconnect(); });
 
-test("owner blocking, logout replay and direct reviewed erasure", async ({ request }) => {
+test("owner blocking, logout replay and direct reviewed erasure", async ({ browser }) => {
   const email = `release-${randomUUID()}@example.com`;
   const admin = await prisma.adminUser.create({ data: { email: `owner-${email}`, name: "Release owner", role: "owner", passwordHash: await bcrypt.hash(password, 12) } });
-  const owner = await playwrightRequest.newContext({ baseURL: origin, extraHTTPHeaders: headers });
+  const contexts = [];
+  const owner = await browserSession(browser, contexts);
+  const request = await browserSession(browser, contexts);
   let client, privacy;
-  const contexts = [owner];
   try {
     expect((await owner.post("/api/admin/login", { data: { email: admin.email, password } })).status()).toBe(200);
-    const ownerReplay = await playwrightRequest.newContext({ baseURL: origin, storageState: await owner.storageState() }); contexts.push(ownerReplay);
+    const ownerReplay = await browserSession(browser, contexts, await owner.storageState());
     // Registration rate limiting is exercised by account.spec and HTTP smoke.
     // Provision this independent session-replay fixture through local Auth.
     const registered = await fetch(`${authUrl}/auth/v1/signup`, { method: "POST", headers: { apikey: env.DRY_RUN_SUPABASE_PUBLISHABLE_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ email, password, data: { first_name: "Release", last_name: "Fixture" } }) });
@@ -48,7 +65,7 @@ test("owner blocking, logout replay and direct reviewed erasure", async ({ reque
     expect((await owner.patch(`/api/admin/clients/${client.id}/access`, { data: { blocked: false, expectedBlocked: true } })).status()).toBe(200);
     expect((await request.post("/api/client/auth/login", { headers, data: { email, password } })).status()).toBe(200);
     const saved = await request.storageState();
-    const replay = await playwrightRequest.newContext({ baseURL: origin, storageState: saved }); contexts.push(replay);
+    const replay = await browserSession(browser, contexts, saved);
     expect((await request.post("/api/client/auth/logout", { headers })).status()).toBe(200);
     expect((await replay.get("/api/client/messages")).status()).toBe(401);
     expect(await storageAccess(saved)).toBe(false);
@@ -68,7 +85,7 @@ test("owner blocking, logout replay and direct reviewed erasure", async ({ reque
     expect((await owner.post("/api/admin/logout")).status()).toBe(200);
     expect((await ownerReplay.get("/api/admin/mfa")).status()).toBe(401);
   } finally {
-    for (const context of contexts) await context.dispose();
+    for (const context of contexts) await context.close();
     if (privacy) await prisma.$transaction(async tx => {
       await tx.$executeRaw`SELECT set_config('coolink.privacy_execution', ${privacy.id}, true)`;
       await tx.client.delete({ where: { id: privacy.clientId } });

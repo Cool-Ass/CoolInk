@@ -19,8 +19,9 @@ export default function PrivacyRequestExecution({ id, revision, status }: { id: 
     <form onSubmit={execute} className="space-y-2 text-xs">
       <p>Usuwane będą wyłącznie dane poza ocenioną retencją. Rozliczenia i podpisane zgody wymagają zachowania wraz z niezbędną identyfikacją. Najpierw zakończ lub anuluj przyszłe wizyty i usuń kopie Google. Profil zostanie zablokowany do końca wykonania; błąd nie będzie oznaczony jako sukces.</p>
       <p>Przycisk od razu trwale usuwa dane z zakresu zapisanego w ocenie. Kopie historyczne wygasają zgodnie z czasem ich przechowywania.</p>
+      {status === "executing" && <p>Jeśli usuwanie zostało przerwane, możesz je wznowić po 10 minutach. Serwer zapobiega równoczesnemu wykonaniu.</p>}
       <fieldset disabled={busy} className="space-y-2 disabled:opacity-60">
-        <AppButton type="submit" disabled={busy || status === "executing"}>{busy || status === "executing" ? "USUWANIE…" : status === "execution_failed" ? "PONÓW USUWANIE DANYCH" : "USUŃ ZATWIERDZONE DANE TRWALE"}</AppButton>
+        <AppButton type="submit" disabled={busy}>{busy ? "USUWANIE…" : ["executing", "execution_failed"].includes(status) ? "PONÓW USUWANIE DANYCH" : "USUŃ ZATWIERDZONE DANE TRWALE"}</AppButton>
       </fieldset>
       {message && <p role="status" aria-live="polite">{message}</p>}
     </form>
