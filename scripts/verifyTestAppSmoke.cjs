@@ -30,9 +30,10 @@ async function register(label) {
   if (!cookie.includes("coolink_client_access=")) {
     // Test project has email confirmation enabled. Confirm only this disposable
     // test account at database level, then verify the normal login endpoint.
-    const client = await prisma.client.findUniqueOrThrow({ where: { email } });
-    assert(client.supabaseUserId, `registration ${label} did not create an auth user`);
-    await prisma.$executeRawUnsafe("UPDATE auth.users SET email_confirmed_at = now() WHERE id = $1::uuid", client.supabaseUserId);
+    // Unverified users intentionally have no CRM profile yet. Confirm only the
+    // exact generated Auth fixture, then let the real login link its profile.
+    const confirmed = await prisma.$executeRawUnsafe("UPDATE auth.users SET email_confirmed_at = now() WHERE email = $1", email);
+    assert(confirmed === 1, `registration ${label} did not create an auth user`);
     const login = await call("/api/client/auth/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password }) });
     assert(login.response.status === 200, `login ${label} after confirmation returned ${login.response.status}`);
     cookie = cookies(login.response);

@@ -30,7 +30,10 @@ test("owner blocking, logout replay and direct reviewed erasure", async ({ reque
   try {
     expect((await owner.post("/api/admin/login", { data: { email: admin.email, password } })).status()).toBe(200);
     const ownerReplay = await playwrightRequest.newContext({ baseURL: origin, storageState: await owner.storageState() }); contexts.push(ownerReplay);
-    expect((await request.post("/api/client/auth/register", { headers, data: { email, password, firstName: "Release", lastName: "Fixture", privacyAcknowledged: true } })).status()).toBe(200);
+    // Registration rate limiting is exercised by account.spec and HTTP smoke.
+    // Provision this independent session-replay fixture through local Auth.
+    const registered = await fetch(`${authUrl}/auth/v1/signup`, { method: "POST", headers: { apikey: env.DRY_RUN_SUPABASE_PUBLISHABLE_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ email, password, data: { first_name: "Release", last_name: "Fixture" } }) });
+    expect(registered.ok).toBe(true);
     await prisma.$executeRawUnsafe("UPDATE auth.users SET email_confirmed_at = now() WHERE email = $1", email);
     expect((await request.post("/api/client/auth/login", { headers, data: { email, password } })).status()).toBe(200);
     client = await prisma.client.findUniqueOrThrow({ where: { email } });
