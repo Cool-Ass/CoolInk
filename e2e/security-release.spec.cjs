@@ -25,13 +25,15 @@ async function browserSession(browser, contexts, storageState) {
   };
   return { get: (path, options) => call("GET", path, options), post: (path, options) => call("POST", path, options), patch: (path, options) => call("PATCH", path, options), storageState: () => context.storageState() };
 }
-async function storageAccess(state) {
+async function storageAccess(state, objectName) {
   const token = state.cookies.find(cookie => cookie.name === "coolink_client_access").value;
   const claims = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
   return prisma.$transaction(async tx => {
     await tx.$executeRaw`SELECT set_config('request.jwt.claims', ${JSON.stringify({ sub: claims.sub, session_id: claims.session_id, role: "authenticated" })}, true)`;
     await tx.$executeRawUnsafe("SET LOCAL ROLE authenticated");
-    const result = await tx.$queryRaw`SELECT public.coolink_storage_identity_active() AS allowed`;
+    // Exercise the real Storage SELECT policy. The public schema intentionally
+    // has no USAGE grant, so clients cannot invoke its helper directly by RPC.
+    const result = await tx.$queryRaw`SELECT EXISTS (SELECT 1 FROM storage.objects WHERE bucket_id = 'project-inspirations' AND name = ${objectName}) AS allowed`;
     return result[0].allowed;
   });
 }
@@ -43,7 +45,7 @@ test("owner blocking, logout replay and direct reviewed erasure", async ({ brows
   const contexts = [];
   const owner = await browserSession(browser, contexts);
   const request = await browserSession(browser, contexts);
-  let client, privacy;
+  let client, privacy, objectName;
   try {
     expect((await owner.post("/api/admin/login", { data: { email: admin.email, password } })).status()).toBe(200);
     const ownerReplay = await browserSession(browser, contexts, await owner.storageState());
@@ -54,12 +56,14 @@ test("owner blocking, logout replay and direct reviewed erasure", async ({ brows
     await prisma.$executeRawUnsafe("UPDATE auth.users SET email_confirmed_at = now() WHERE email = $1", email);
     expect((await request.post("/api/client/auth/login", { headers, data: { email, password } })).status()).toBe(200);
     client = await prisma.client.findUniqueOrThrow({ where: { email } });
+    objectName = `${client.supabaseUserId}/release-${randomUUID()}.webp`;
+    await prisma.$executeRaw`INSERT INTO storage.objects (bucket_id, name, owner_id) VALUES ('project-inspirations', ${objectName}, ${client.supabaseUserId})`;
     expect((await request.get("/api/client/messages")).status()).toBe(200);
     const activeState = await request.storageState();
-    expect(await storageAccess(activeState)).toBe(true);
+    expect(await storageAccess(activeState, objectName)).toBe(true);
     expect((await owner.patch(`/api/admin/clients/${client.id}/access`, { data: { blocked: true, expectedBlocked: false } })).status()).toBe(200);
     expect((await request.get("/api/client/messages")).status()).toBe(401);
-    expect(await storageAccess(activeState)).toBe(false);
+    expect(await storageAccess(activeState, objectName)).toBe(false);
     expect((await request.post("/api/client/auth/login", { headers, data: { email, password } })).status()).toBe(403);
     expect((await owner.patch(`/api/admin/clients/${client.id}/access`, { data: { blocked: false, expectedBlocked: false } })).status()).toBe(409);
     expect((await owner.patch(`/api/admin/clients/${client.id}/access`, { data: { blocked: false, expectedBlocked: true } })).status()).toBe(200);
@@ -68,7 +72,7 @@ test("owner blocking, logout replay and direct reviewed erasure", async ({ brows
     const replay = await browserSession(browser, contexts, saved);
     expect((await request.post("/api/client/auth/logout", { headers })).status()).toBe(200);
     expect((await replay.get("/api/client/messages")).status()).toBe(401);
-    expect(await storageAccess(saved)).toBe(false);
+    expect(await storageAccess(saved, objectName)).toBe(false);
     const refresh = saved.cookies.find(cookie => cookie.name === "coolink_client_refresh").value;
     const refreshed = await fetch(`${authUrl}/auth/v1/token?grant_type=refresh_token`, { method: "POST", headers: { apikey: env.DRY_RUN_SUPABASE_PUBLISHABLE_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: refresh }) });
     expect(refreshed.ok).toBe(false);
@@ -86,6 +90,7 @@ test("owner blocking, logout replay and direct reviewed erasure", async ({ brows
     expect((await ownerReplay.get("/api/admin/mfa")).status()).toBe(401);
   } finally {
     for (const context of contexts) await context.close();
+    if (objectName) await prisma.$executeRaw`DELETE FROM storage.objects WHERE bucket_id = 'project-inspirations' AND name = ${objectName}`;
     if (privacy) await prisma.$transaction(async tx => {
       await tx.$executeRaw`SELECT set_config('coolink.privacy_execution', ${privacy.id}, true)`;
       await tx.client.delete({ where: { id: privacy.clientId } });

@@ -36,7 +36,20 @@ export default async function Home() {
     const content = await getSiteContent();
     const navLinks = await getPublicNavLinks(content.navigation);
     const maintenanceModules = await getPublishedSystemModules("maintenance", content, navLinks);
-    return <ModuleRenderer modules={maintenanceModules} globals={{ theme: content.theme }} />;
+    return <>
+      <ModuleRenderer modules={maintenanceModules} globals={{ theme: content.theme }} />
+      <section style={siteThemeStyle(content.theme)} className="bg-ink-black px-6 py-10 text-ink-grey" aria-labelledby="about-app">
+        <div className="mx-auto max-w-3xl space-y-4 text-sm leading-relaxed">
+          <h2 id="about-app" className="text-xl text-ink-white">CoolInk — aplikacja CoolInk Tattoo Studio</h2>
+          <p>CoolInk umożliwia klientom studia w Zielonej Górze umawianie wizyt, przeglądanie swoich projektów, przesyłanie inspiracji i rozmowę ze studiem. Konto klienta działa podczas przygotowywania nowej strony studia.</p>
+          <p>Opcjonalne logowanie przez Google służy do rozpoznania Twojego konta. Osobna integracja Google Calendar, dostępna dla uprawnionej obsługi studia, synchronizuje terminy wizyt i zajętość wybranych kalendarzy.</p>
+          <nav aria-label="Informacje o aplikacji" className="flex flex-wrap gap-6 text-ink-gold">
+            <Link href="/app" className="underline underline-offset-4">Przejdź do konta klienta</Link>
+            <Link href="/polityka-prywatnosci" className="underline underline-offset-4">Polityka prywatności</Link>
+          </nav>
+        </div>
+      </section>
+    </>;
   }
 
   const [homepage, content, works, calendar] = await Promise.all([
