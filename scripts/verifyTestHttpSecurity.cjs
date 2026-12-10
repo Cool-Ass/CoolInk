@@ -40,8 +40,10 @@ async function signUp(url, key, label, prisma) {
   const password = `CoolInk!${randomUUID()}A1`;
   const response = await fetch(`${url}/auth/v1/signup`, { method: "POST", headers: headers(key), body: JSON.stringify({ email, password }) });
   let data = await response.json().catch(() => ({}));
-  if (!response.ok || !data?.user?.id) throw new Error("Could not create a disposable test client.");
-  const userId = data.user.id;
+  // GoTrue returns a bare User when email confirmation is required, and a
+  // session containing `user` when it is not. Keep confirmation enabled in CI.
+  const userId = data?.user?.id ?? data?.id;
+  if (!response.ok || typeof userId !== "string") throw new Error(`Could not create a disposable test client (HTTP ${response.status}).`);
   if (!data.access_token) {
     await prisma.$executeRawUnsafe("UPDATE auth.users SET email_confirmed_at = now() WHERE id = $1::uuid", userId);
     const login = await fetch(`${url}/auth/v1/token?grant_type=password`, { method: "POST", headers: headers(key), body: JSON.stringify({ email, password }) });
