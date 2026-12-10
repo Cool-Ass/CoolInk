@@ -2,7 +2,8 @@ import { createServer } from "node:http";
 
 export function recoveryAuthTarget(method: string | undefined, url: string | undefined) {
   return url === "/auth/v1/token?grant_type=password" && method === "POST" ? "/token?grant_type=password"
-    : url === "/auth/v1/user" && method === "GET" ? "/user" : null;
+    : url === "/auth/v1/user" && method === "GET" ? "/user"
+    : url === "/auth/v1/logout?scope=local" && method === "POST" ? "/logout?scope=local" : null;
 }
 
 /** Disposable loopback routing only. Authentication is real restored GoTrue,

@@ -1,5 +1,32 @@
 # CoolInk Autopilot v1 — pamięć i runbook
 
+## Checkpoint — SECURITY-RELEASE-20261210
+
+- PR68 wdrożony ręcznie na https://coolinktattoo.studio około 13:38 UTC:
+  main `6dedd0d7afef1d3eebf96ab5eb961ead672c6ba1`, Vercel
+  `EUyv5zAH2jNEio1EcVLdAmZfx17B`. Zgoda SECURITY-RELEASE-20261210.
+  Exact-branch CI48555930228 i exact-main CI48556957648 SUCCESS.
+- Backup przed wydaniem48553316713 i pełny restore48553938563 SUCCESS.
+  Po wydaniu backup48558586445 SUCCESS, ale restore48559152979 FAILED
+  na client-logout: izolowana bramka GoTrue odrzucała nową ścieżkę
+  POST /logout?scope=local. Baza/Auth, liczniki i21 obiektów mediów PASS.
+- Naprawa dotyczy wyłącznie izolowanego testu odzyskiwania. Pozwala na dokładny
+  local logout do istniejącego loopback GoTrue, odrzuca pozostałe ścieżki
+  i sprawdza odrzucenie ponownie użytego cookie. Nie osłabia aplikacji.
+  Pełny drill zapisanego artefaktu wymagany przed uznaniem odzyskiwania za PASS.
+- Produkcyjne migracje20261208010000 i20261208020000 potwierdzone odczytem SQL.
+  Smoke13:38 i22:55 UTC: strony200, chronione API401, CSP enforced,
+  brak X-Powered-By, publiczna polityka v2 i metatag Google obecne.
+- Google Search Console: własność domeny potwierdzona. OAuth In Production,
+  nowe origin/callback zapisane; weryfikacja marki nadal blokowana przez Google,
+  dodatkowe sprawdzenie wymaga uzasadnienia zakresów i filmu demonstracyjnego.
+  Nie wysłano niekompletnego wniosku. Calendar worker48558591935:
+  GOOGLE_EXPORT_QUEUE_STALE,6 EXPORT_FAILED; przyczyna dostępu niepotwierdzona.
+  Wymagane logowanie właściciela do aplikacji, nie samo zalogowanie do Google.
+- Nie wykonano usuwania danych klientów, restore produkcji ani zakupu usług.
+  Rollback: poprzedni artefakt ZwVRSG76SG5rkFkPNhz96TaCNMj4 / aeb236d,
+  zgodne mocniejsze funkcje bazy pozostają; rollback niewykonany.
+
 ## Checkpoint — WAITLIST-INTEGRITY-20261013
 
 - VERIFYING PR55, root run01a1334a-fc98-7bc2-ad41-7a20cdb15d13, ai/waitlist-integrity-20261013, baseab52372, initial coded24b0c0.
