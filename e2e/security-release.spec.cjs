@@ -29,11 +29,16 @@ async function storageAccess(state, objectName) {
   const token = state.cookies.find(cookie => cookie.name === "coolink_client_access").value;
   const claims = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
   return prisma.$transaction(async tx => {
+    await tx.$executeRawUnsafe("SAVEPOINT storage_probe");
+    await tx.$executeRaw`INSERT INTO storage.objects (bucket_id, name, owner_id) VALUES ('project-inspirations', ${objectName}, ${claims.sub})`;
     await tx.$executeRaw`SELECT set_config('request.jwt.claims', ${JSON.stringify({ sub: claims.sub, session_id: claims.session_id, role: "authenticated" })}, true)`;
     await tx.$executeRawUnsafe("SET LOCAL ROLE authenticated");
     // Exercise the real Storage SELECT policy. The public schema intentionally
     // has no USAGE grant, so clients cannot invoke its helper directly by RPC.
     const result = await tx.$queryRaw`SELECT EXISTS (SELECT 1 FROM storage.objects WHERE bucket_id = 'project-inspirations' AND name = ${objectName}) AS allowed`;
+    // Roll back the metadata-only probe, including role/claim settings. No
+    // object bytes were uploaded and no Storage deletion guard is bypassed.
+    await tx.$executeRawUnsafe("ROLLBACK TO SAVEPOINT storage_probe");
     return result[0].allowed;
   });
 }
@@ -57,7 +62,6 @@ test("owner blocking, logout replay and direct reviewed erasure", async ({ brows
     expect((await request.post("/api/client/auth/login", { headers, data: { email, password } })).status()).toBe(200);
     client = await prisma.client.findUniqueOrThrow({ where: { email } });
     objectName = `${client.supabaseUserId}/release-${randomUUID()}.webp`;
-    await prisma.$executeRaw`INSERT INTO storage.objects (bucket_id, name, owner_id) VALUES ('project-inspirations', ${objectName}, ${client.supabaseUserId})`;
     expect((await request.get("/api/client/messages")).status()).toBe(200);
     const activeState = await request.storageState();
     expect(await storageAccess(activeState, objectName)).toBe(true);
@@ -90,7 +94,6 @@ test("owner blocking, logout replay and direct reviewed erasure", async ({ brows
     expect((await ownerReplay.get("/api/admin/mfa")).status()).toBe(401);
   } finally {
     for (const context of contexts) await context.close();
-    if (objectName) await prisma.$executeRaw`DELETE FROM storage.objects WHERE bucket_id = 'project-inspirations' AND name = ${objectName}`;
     if (privacy) await prisma.$transaction(async tx => {
       await tx.$executeRaw`SELECT set_config('coolink.privacy_execution', ${privacy.id}, true)`;
       await tx.client.delete({ where: { id: privacy.clientId } });
