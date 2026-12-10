@@ -269,3 +269,25 @@ REJECTED, SUPERSEDED. Nie twórz fikcyjnych linków ani zgód z milczenia.
 - Rollback: ponowne włączenie opcji po uzgodnieniu z właścicielem; nie zmienia danych bazy.
 - Uwaga: ustawienie domen nie blokuje samego builda/migracji. Backup i wszystkie testy muszą poprzedzać merge do produkcyjnego `main`.
 - Wykonanie: zapisano i potwierdzono po ponownym otwarciu strony Vercel Production 2026-10-02 około 01:05 UTC: `Disabled`, checkbox niezaznaczony, komunikat o ręcznej promocji. Nie wdrożono nowego kodu.
+# SECURITY-RELEASE-20261210 — poprawki audytu i kontrola danych właściciela
+
+- ACCEPTED: właściciel w bieżącym czacie polecił poprawić wszystkie ustalenia audytu
+  według pilności i wdrożyć pakiet na produkcję bez dodatkowych potwierdzeń.
+  Następnie zlecił usunięcie ręcznego potwierdzenia frazą i identyfikatorem kopii
+  oraz udostępnienie właścicielowi blokowania i trwałego usuwania danych.
+- Zakres HIGH: PR68, branch fix/security-release-20261208; MFA, sesje, CSP,
+  prywatne powiadomienia i Storage, poprawki zależności, integracje nowej domeny,
+  kontrola właściciela oraz uzupełnienie publicznej informacji o Google OAuth.
+  Zgoda obejmuje merge i ręczną promocję po testach, zastępując osobną zgodę na SHA.
+- Wdrożenie nie uruchamia usuwania danych klientów. Ocena zakresu, retencja,
+  uprawnienia, kontrola wersji, dziennik i blokada równoczesnego wykonania pozostają.
+  Kopie zapasowe są monitorowane niezależnie od przycisku usuwania.
+- Migracje wyłącznie przypinają search_path i wzmacniają istniejący warunek
+  dostępu do Storage. Backup/restore przed merge; izolowane testy zapisujące
+  wyłącznie w lokalnym Supabase runnera. Bez restore produkcji i bez zakupów.
+- Rollback: poprzedni artefakt Vercel ZwVRSG76SG5rkFkPNhz96TaCNMj4 / aeb236d;
+  mocniejsze funkcje bazy pozostają kompatybilne. Nie cofać usunięć klientów
+  ani importować kopii produkcji jako sposobu cofnięcia kodu.
+- Źródło zgody: ten czat CoolInk; implementacja i dowody:
+  https://github.com/Cool-Ass/CoolInk/pull/68.
+

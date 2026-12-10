@@ -6,15 +6,16 @@ on:
   schedule:
     - cron: "17 4 * * 1"
 concurrency:
-  # All branches share one isolated test database: never reset it concurrently.
-  group: coolink-isolated-integration-database
+  # Each runner owns a disposable local Supabase stack.
+  group: coolink-security-${{ github.ref }}
   cancel-in-progress: false
   queue: max
 permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    # Pin a supported Playwright image; ubuntu-latest is rolling to 26.04.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { fetch-depth: 0 }
@@ -25,34 +26,14 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
-      - name: Require isolated integration credentials
-        env:
-          TEST_DATABASE_URL: ${{ secrets.DRY_RUN_DIRECT_URL }}
-          TEST_SUPABASE_URL: ${{ secrets.DRY_RUN_SUPABASE_URL }}
-          TEST_SUPABASE_KEY: ${{ secrets.DRY_RUN_SUPABASE_PUBLISHABLE_KEY }}
+      - name: Start disposable local Supabase (no hosted credentials)
         run: |
-          if [ -z "$TEST_DATABASE_URL" ] || [ -z "$TEST_SUPABASE_URL" ] || [ -z "$TEST_SUPABASE_KEY" ]; then
-            echo "::error::Required isolated integration credentials are missing. Integration verification has NOT passed."
-            exit 1
-          fi
-      - run: npm run build
-        env:
-          DATABASE_URL: "${{ secrets.DRY_RUN_DIRECT_URL }}&connection_limit=2&pool_timeout=30"
-          DIRECT_URL: "${{ secrets.DRY_RUN_DIRECT_URL }}&connection_limit=2&pool_timeout=30"
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.DRY_RUN_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.DRY_RUN_SUPABASE_PUBLISHABLE_KEY }}
-          NEXT_PUBLIC_APP_URL: http://127.0.0.1:3120
-          SESSION_SECRET: ci-only-session-secret-93bc5b557ea9451fbb290b1ad2af08ae
+          npx --yes supabase@3.5.0 start > /tmp/supabase-start.log 2>&1 || { echo "::error::Local Supabase startup failed"; exit 1; }
+          node scripts/exportLocalTestEnvironment.cjs
       - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Isolated database RLS, IDOR and role tests
-        env:
-          DRY_RUN_SUPABASE_URL: ${{ secrets.DRY_RUN_SUPABASE_URL }}
-          DRY_RUN_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.DRY_RUN_SUPABASE_PUBLISHABLE_KEY }}
-          DRY_RUN_DIRECT_URL: "${{ secrets.DRY_RUN_DIRECT_URL }}&connection_limit=2&pool_timeout=30"
-          DATABASE_URL: "${{ secrets.DRY_RUN_DIRECT_URL }}&connection_limit=2&pool_timeout=30"
-          DIRECT_URL: "${{ secrets.DRY_RUN_DIRECT_URL }}&connection_limit=2&pool_timeout=30"
         run: |
           if [ -z "$DRY_RUN_SUPABASE_URL" ] || [ -z "$DRY_RUN_DIRECT_URL" ]; then
             echo "::error::Brak konfiguracji testów bazy."
@@ -70,16 +51,13 @@ jobs:
           npm run db:security:audit
           npm run db:security:verify
           npm run db:security:http-verify
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_APP_URL: http://127.0.0.1:3120
+          SESSION_SECRET: ci-only-session-secret-93bc5b557ea9451fbb290b1ad2af08ae
       - name: Isolated client and admin HTTP authorization tests
         env:
           CI: "true"
-          DRY_RUN_SUPABASE_URL: ${{ secrets.DRY_RUN_SUPABASE_URL }}
-          DRY_RUN_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.DRY_RUN_SUPABASE_PUBLISHABLE_KEY }}
-          DRY_RUN_DIRECT_URL: "${{ secrets.DRY_RUN_DIRECT_URL }}&connection_limit=2&pool_timeout=30"
-          DATABASE_URL: "${{ secrets.DRY_RUN_DIRECT_URL }}&connection_limit=2&pool_timeout=30"
-          DIRECT_URL: "${{ secrets.DRY_RUN_DIRECT_URL }}&connection_limit=2&pool_timeout=30"
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.DRY_RUN_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.DRY_RUN_SUPABASE_PUBLISHABLE_KEY }}
           NEXT_PUBLIC_APP_URL: http://127.0.0.1:3120
           SESSION_SECRET: ci-only-session-secret-93bc5b557ea9451fbb290b1ad2af08ae
           SMOKE_BASE_URL: http://127.0.0.1:3120

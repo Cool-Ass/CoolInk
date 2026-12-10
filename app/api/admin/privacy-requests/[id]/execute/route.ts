@@ -25,11 +25,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
   } catch { return NextResponse.json({ error: "Nieprawidłowe potwierdzenie." }, { status: 400 }); }
   finally { reader.releaseLock(); }
-  if (body?.confirmation !== `USUŃ ${id}` || typeof body.expectedRevision !== "string" || !/^[a-f0-9]{64}$/.test(body.expectedRevision) || typeof body.backupRunId !== "string" || !/^\d{1,30}$/.test(body.backupRunId)) return NextResponse.json({ error: "Wpisz osobne potwierdzenie i numer świeżej kopii." }, { status: 400 });
+  if (typeof body?.expectedRevision !== "string" || !/^[a-f0-9]{64}$/.test(body.expectedRevision)) return NextResponse.json({ error: "Odśwież aktualny zakres usunięcia danych." }, { status: 400 });
   try {
-    const result = await executePrivacyRequest(id, access.admin.id, body.expectedRevision, body.backupRunId);
+    const result = await executePrivacyRequest(id, access.admin.id, body.expectedRevision);
     return NextResponse.json({ ok: true, ...result }, { headers: { "Cache-Control": "no-store" } });
   } catch {
-    return NextResponse.json({ error: "Wniosek nie został wykonany. Sprawdź aktualną ocenę, retencję, dziennik, kopię i test odtworzenia. Dane częściowo usunięte nie są odtwarzane automatycznie." }, { status: 409 });
+    return NextResponse.json({ error: "Nie ukończono usuwania. Sprawdź aktualną ocenę, retencję, przyszłe wizyty i powiązania Google. Dane częściowo usunięte nie są odtwarzane automatycznie." }, { status: 409 });
   }
 }

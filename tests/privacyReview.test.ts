@@ -11,7 +11,7 @@ describe("owner privacy review plan", () => {
   it("keeps internal reasoning, actor and identity evidence out of client projections", () => {
     const note = JSON.stringify({ version: 1, ...plan, reviewerId: "private-actor", reviewedAt: new Date().toISOString() });
     const output = publicPrivacyStatus({ status: "awaiting_execution", note, requestedAt: new Date() });
-    expect(output.label).toBe("Oczekuje osobnego zatwierdzenia wykonania");
+    expect(output.label).toBe("Gotowe do trwałego usunięcia przez właściciela");
     expect(JSON.stringify(output)).not.toContain("private-actor");
     expect(JSON.stringify(output)).not.toContain(plan.reason);
     expect(publicPrivacyStatus({ status: "completed", note: "legacy private note", requestedAt: new Date() }).response).toBeNull();

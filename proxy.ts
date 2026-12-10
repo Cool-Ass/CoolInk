@@ -50,8 +50,7 @@ function contentSecurityPolicy(nonce: string) {
 
 function secureResponse(response: NextResponse, nonce: string, htmlRequest: boolean) {
   if (htmlRequest) {
-    const header = process.env.CSP_MODE === "enforce" ? "Content-Security-Policy" : "Content-Security-Policy-Report-Only";
-    response.headers.set(header, contentSecurityPolicy(nonce));
+    response.headers.set("Content-Security-Policy", contentSecurityPolicy(nonce));
   }
   response.headers.set("x-content-type-options", "nosniff");
   response.headers.set("referrer-policy", "strict-origin-when-cross-origin");
@@ -66,8 +65,7 @@ function securedRequestHeaders(request: NextRequest, nonce: string) {
   const headers = new Headers(request.headers);
   headers.set("x-nonce", nonce);
   // Next.js reads the nonce from this request header and applies it to its own
-  // scripts. The browser only receives the separately configured response
-  // header, so report-only mode remains report-only.
+  // scripts. The same policy is enforced on the browser response.
   headers.set("content-security-policy", contentSecurityPolicy(nonce));
   return headers;
 }

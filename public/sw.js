@@ -15,7 +15,11 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = new URL(event.notification.data?.url || "/app/portal/notifications", self.location.origin).href;
+  let target = new URL("/app/portal/notifications", self.location.origin).href;
+  try {
+    const candidate = new URL(event.notification.data?.url || target, self.location.origin);
+    if (candidate.origin === self.location.origin) target = candidate.href;
+  } catch {}
   event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
     const visible = clients.find((client) => client.url.startsWith(self.location.origin));
     if (visible) { visible.navigate(target); return visible.focus(); }

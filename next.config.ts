@@ -13,6 +13,7 @@ const remoteMediaPatterns = [
 ];
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   outputFileTracingIncludes: { "/api/**/signatures/**": ["./assets/fonts/NotoSans-Regular.ttf"] },
   async headers() {
     return [{

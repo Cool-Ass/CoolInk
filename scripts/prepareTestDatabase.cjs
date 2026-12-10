@@ -42,6 +42,8 @@ for (const migration of [
   "20261013120500_assistant_draft_guards",
   "20261013130500_marketing_guards",
   "20261014020500_voucher_guards",
+  "20261208010000_pin_google_export_search_path",
+  "20261208020000_client_access_storage_guard",
 ]) {
   run([
     "db",
