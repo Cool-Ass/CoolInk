@@ -2,6 +2,12 @@
 
 ## Checkpoint — SECURITY-RELEASE-20261210
 
+- Aktualizacja11 grudnia: PR70 scalony jako06f83e9; exact-main CI48669289223,
+  pełny restore48669289247 z zapisanego backup48618677406 i monitoring
+  odzyskiwania48669626119/48705183688 SUCCESS. Wcześniejszy błąd testu logout
+  opisany poniżej został rozwiązany. Publiczny pakiet6dedd0d pozostaje wdrożony;
+  Google oraz Vercel2FA nadal wymagają udziału właściciela, patrz RELEASE_LOG.
+
 - PR68 wdrożony ręcznie na https://coolinktattoo.studio około 13:38 UTC:
   main `6dedd0d7afef1d3eebf96ab5eb961ead672c6ba1`, Vercel
   `EUyv5zAH2jNEio1EcVLdAmZfx17B`. Zgoda SECURITY-RELEASE-20261210.

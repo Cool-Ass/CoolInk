@@ -7,6 +7,9 @@ Status zadania: TODO, IN_PROGRESS, WAITING_APPROVAL, BLOCKED, DONE.
 
 | ID | Priorytet | Ryzyko | Status | Zadanie / kryterium odbioru |
 |---|---|---|---|---|
+| SECURITY-RELEASE-20261210 | P1 | HIGH | DONE | PR68 /6dedd0d wdrożony na coolinktattoo.studio: MFA, sesje, CSP, Storage, push, zależności i kontrola danych właściciela. CI, backup oraz produkcyjne smoke potwierdzone. Szczegóły RELEASE_LOG; integracja Google i ustawienia wymagające właściciela mają osobne blokery poniżej. |
+| GOOGLE-INTEGRATION-20261210 | P1 | HIGH | BLOCKED | Domena/origin/callback i OAuth Production zapisane, Search Console verified.6 eksportów EXPORT_FAILED; sesja właściciela CoolInk niedostępna. Wymaga logowania i sprawdzenia istniejącego połączenia. Pełna weryfikacja OAuth wymaga filmu i uzasadnienia zakresów. Nie deklarować invalid_grant bez dowodu. |
+| HOSTING-2FA-20261210 | P1 | HIGH | BLOCKED | Vercel nadal pokazuje Set Up dla TOTP; właściciel musi sam skonfigurować drugi czynnik. Nie generować ani nie publikować jego danych uwierzytelniających. |
 | WAITLIST-INTEGRITY-20261013 | P1 | MEDIUM | IN_PROGRESS | PR55: calendar-lock fresh reads, accepted-visit protection, shared availability, current preferences and expiry/Google cancellation. 520 tests/types/lint/build/audit PASS; CI found transaction contention, a084e4d rerun plus admin-status expiry follow-up pending exact-head CI. Code-only rollback; no deployment. Run and scope: docs/autopilot-state.md. |
 | VISIT-DEPOSITS-20261013 | P2 | HIGH | WAITING_APPROVAL | Zadatek wizyty, edytowalne instrukcje BLIK/gotówki, zachowana historia projektów i jawne przypisanie. Zabezpieczenie retencji wizyt z zadatkami. Final SHA/migration approval, exact gates, backup i manual promotion wymagane. |
 | BLIK-PHONE-20261012 | P2 | MEDIUM, final approval odbiorcy | IN_PROGRESS | Instrukcja BLIK na telefon dla oczekującego zadatku, copy i brak automatycznego potwierdzenia. Final SHA approval, exact gates i manual promotion. |

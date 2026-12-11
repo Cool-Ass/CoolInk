@@ -1,5 +1,62 @@
 # Rejestr wydań i rollback
 
+## 2026-12-10 — PR68, produkcja coolinktattoo.studio
+
+- Zgoda: SECURITY-RELEASE-20261210 w DECISIONS oraz jawne polecenie właściciela
+  poprawienia audytu i wdrożenia bez dodatkowego zatwierdzania commitów.
+- Main `6dedd0d7afef1d3eebf96ab5eb961ead672c6ba1`, Vercel
+  `EUyv5zAH2jNEio1EcVLdAmZfx17B` / cool-7bsi2e68x-cool-ass.vercel.app.
+  Ręczna promocja około13:38UTC, Current Production: coolinktattoo.studio.
+- Exact-branch [CI48555930228](https://github.com/Cool-Ass/CoolInk/actions/runs/48555930228)
+  i exact-main [CI48556957648](https://github.com/Cool-Ass/CoolInk/actions/runs/48556957648)
+  SUCCESS:712 unit,30 desktop/mobile E2E, izolowane testy bazy/HTTP/RLS,
+  lint/types/build, audit produkcyjnych zależności0, gitleaks i CodeQL.
+- Wdrożono MFA/session revocation, prywatny push, enforced nonce CSP,
+  silniejszy Storage guard, zależności oraz integracje domeny studio.
+  Właściciel ma blokowanie/odblokowanie i wejście do usuwania z karty klienta.
+  Usunięto wpisywanie frazy i identyfikatora kopii; retencja, ocena zakresu,
+  uprawnienia, audyt, CAS i blokada równoczesnego wykonania pozostają.
+- Migracje20261208010000 i20261208020000 zastosowane, potwierdzone SELECT
+  w produkcyjnym _prisma_migrations. Nie usuwano danych klientów.
+- Przed merge: [backup48553316713](https://github.com/Cool-Ass/CoolInk/actions/runs/48553316713)
+  i [restore48553938563](https://github.com/Cool-Ass/CoolInk/actions/runs/48553938563) SUCCESS.
+  Po promocji backup48558586445 i48618677406 SUCCESS, z zaszyfrowaną
+  konfiguracją runtime pobraną przez apex bez staged override.
+- Restore48559152979 odtworzył bazę/Auth/pliki, lecz nie przeszedł logout:
+  izolowana bramka nie obsługiwała nowej ścieżki lokalnego wylogowania.
+  [PR70](https://github.com/Cool-Ass/CoolInk/pull/70) naprawia wyłącznie test,
+  potwierdza także odrzucenie replay. Branch CI48667597549 SUCCESS po ponowieniu
+  przejściowej awarii startu lokalnego Supabase; żaden test nie został pominięty.
+  [Drill48667595546](https://github.com/Cool-Ass/CoolInk/actions/runs/48667595546)
+  SUCCESS z zapisanego backup48618677406: Auth/client login, admin MFA,
+  sesje,21 prywatnych obiektów, HTTP project/chat media i odmowa IDOR.
+- PR70 scalony jako `06f83e909e5d8f5e6e64b3b8af93519f0b06bdbf`.
+  [Exact-main CI48669289223](https://github.com/Cool-Ass/CoolInk/actions/runs/48669289223)
+  oraz [pełny main restore48669289247](https://github.com/Cool-Ass/CoolInk/actions/runs/48669289247)
+  SUCCESS. Monitoring odzyskiwania48669626119 i48705183688 SUCCESS;
+  naprawa testu aktywna w automatyzacji. Nie pozostawiono nieudanego drill
+  jako jedynego dowodu odzyskiwania nowej wersji.
+- Smoke13:38 i22:55UTC: public200, chronione API401, enforced CSP,
+  X-Powered-By nieobecny, polityka v2 i metatag Google obecne.
+  Przeglądarka home i login bez błędów. Kontrola12h po wznowieniu:
+  strony home/app/login/policy0% błędów; worker Google nadal503.
+  Last15min o23:08UTC:10 wywołań, Error0%, Timeout0%; to okno po wznowieniu,
+  nie deklaracja ciągłej obserwacji podczas przerwy czatu.
+- Google Search Console potwierdził własność. Oba OAuth clients i callback
+  kalendarza skonfigurowane; OAuth In Production. Weryfikacja marki Google
+  nadal nieukończona: dodatkowy przegląd wymaga uzasadnienia i filmu.
+  Nie złożono niekompletnego wniosku. Calendar worker48558591935 nadal
+  GOOGLE_EXPORT_QUEUE_STALE:6 EXPORT_FAILED; wymagane logowanie właściciela
+  do CoolInk do dalszej diagnostyki. Nie uznano odszyfrowania tokenu za dowód
+  działającego połączenia Google.
+- Dodatkowe granice: Vercel2FA wymaga właściciela; Supabase Leaked Password
+  Protection wymaga płatnego planu; redirect starej.pl niepotwierdzony.
+  Nie kupowano usług, nie osłabiano autoryzacji i nie usuwano starych callbacków.
+- Poprzedni artefakt `ZwVRSG76SG5rkFkPNhz96TaCNMj4` / aeb236d jest rollbackiem
+  kodu; mocniejsze kompatybilne funkcje bazy pozostają. Bez restore produkcji.
+  Rollback niewykonany. Publiczna aplikacja pozostaje6dedd0d; PR70 aktualizuje
+  automat odzyskiwania na main, nie wymaga promocji nowego kodu aplikacji.
+
 ## 2026-10-09 — PR45, publikacja01:36:32UTC /03:36:32CEST
 
 - Zgoda: https://github.com/Cool-Ass/CoolInk/pull/45#issuecomment-6072201812.
