@@ -29,3 +29,11 @@ PR #71 was merged as the initial groundwork. On ux/flow-complete: first real pro
 ## 2026-12-12 — browser regression repair
 - Run [308](https://github.com/Cool-Ass/CoolInk/actions/runs/48960047402) on `1bf336de5731f26290dd3eca7cd747223e1def17`: lint, typecheck, unit, build, isolated DB authorization, backup, CodeQL and both previews passed; browser suite stopped at first test because the viewport assertion compared a Promise to true (29 tests did not run).
 - `bfe99d16e135d388d282220e51256cd60e8fae1c`: corrected `e2e/account.spec.cjs` to poll the actual resolved viewport width condition, retaining the original overflow threshold and assertion. Full CI on the new head remains required; no release gates marked complete.
+
+## 2026-12-13 — actual workflow implementation
+- Previous head b6f4d5f: both previews and Quality and security run 48965477560 passed. The full release was not merged.
+- 46fcb477, 1f351305: real daily agenda in admin calendar (Warsaw day, chronological actual visits, resolved availability, blocks, promotions and read-only Google events); opens the existing editor including documents, settlement and conversation, and existing new appointment and availability forms.
+- 2a7fd7e8: existing desktop/mobile browser scenario now exercises the daily agenda and verifies no accidental appointment mutation.
+- 1d5e954b, 33dcd5a9, 1dddebf2, 8ec26b5f, a9bfc7d5: project workspace shows sessions and direct actions for conversation, history/settlement and new session prefilled to the actual existing project and client, respecting archive and terminal states. Existing mutation APIs remain authoritative.
+- da027955: browser assertions for project-specific next-session flow, existing appointment count and actual selected client/project.
+- New head must pass CI; these changes are not yet verified or production deployed. Next implementation priority: separate submissions workflow with real action-specific CTA and project messages/deposit/confirmation context; then client journey and remaining module-by-module workflow audit. Keep full release checklist open until demonstrated.
