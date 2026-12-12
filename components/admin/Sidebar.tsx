@@ -61,6 +61,7 @@ export default function Sidebar({
         <div className="relative h-8 w-24">
           {logoSource ? <Image src={logoSource} alt="CoolInk" fill className="object-contain" sizes="112px" /> : <span className="flex h-full items-center font-display text-base tracking-[0.08em] text-ink-white">COOLINK</span>}
         </div>
+        <span className="shrink-0 rounded-md border border-ink-gold/30 bg-ink-gold/10 px-2 py-1 text-[10px] font-semibold tracking-widest text-ink-gold" aria-label="CoolInk Flow">FLOW</span>
       </div>
 
       <nav aria-label="Nawigacja studia" className="flex flex-1 flex-col gap-4 overflow-y-auto px-2 py-4">
