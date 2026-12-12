@@ -757,6 +757,24 @@ test("admin login, client card rendering and logout", async ({ page }) => {
       await page.keyboard.press("Escape");
       await expect(dateEditor).toHaveCount(0);
     }
+    // The agenda uses the same real appointment drawer, never a parallel mutation path.
+    await page.getByRole("button", { name: "Dzień", exact: true }).click();
+    const agenda = page.getByTestId("studio-agenda");
+    await expect(agenda).toBeVisible();
+    const dateField = agenda.getByLabel("Data planu dnia");
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit", day: "2-digit" }).format(dates[0]);
+    await dateField.fill(day);
+    await expect(dateField).toHaveValue(day);
+    await agenda.getByRole("button", { name: /Browser queue dates/ }).click();
+    await expect(page.getByRole("dialog", { name: "Wizyta klienta" })).toBeVisible();
+    await expect(page.getByRole("dialog").getByRole("button", { name: "Zakończ / rozlicz", exact: true })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await agenda.getByRole("button", { name: "Ustaw dostępność", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "Ustaw dzień" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     expect((await prisma.appointment.findUniqueOrThrow({ where: { id: queueVisits[0].id } })).startsAt.toISOString()).toBe(dates[0].toISOString());
     expect((await prisma.appointment.findUniqueOrThrow({ where: { id: queueVisits[1].id } })).startsAt.toISOString()).toBe(dates[1].toISOString());
   } finally { await prisma.tattooProject.delete({ where: { id: queueProject.id } }); }
