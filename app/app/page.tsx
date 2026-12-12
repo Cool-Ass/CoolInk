@@ -6,8 +6,8 @@ import { getPublicNavLinks } from "@/lib/nav";
 import { getPublishedSystemModules } from "@/lib/systemPages";
 
 export const metadata = {
-  title: "Konto klienta | CoolInk Tattoo Studio",
-  description: "Bezpieczna strefa klienta CoolInk Tattoo Studio.",
+  title: "CoolInk Flow — konto klienta",
+  description: "CoolInk Flow — bezpieczna strefa klienta CoolInk Tattoo Studio.",
 };
 
 export default async function ClientAppEntryPage({ searchParams }: { searchParams: Promise<{ error?: string; returnTo?: string }> }) {

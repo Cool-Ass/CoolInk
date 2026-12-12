@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { messageRecipient, visibleMessages } from "@/lib/messageVisibility";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -5,6 +6,11 @@ import { getCurrentClient } from "@/lib/clientAuth";
 import ClientPortalShell from "@/components/client/ClientPortalShell";
 import { getSiteContent } from "@/lib/content";
 import { visibleNotificationType } from "@/lib/announcementRules";
+
+export const metadata: Metadata = {
+  title: "CoolInk Flow — strefa klienta",
+  appleWebApp: { capable: true, title: "CoolInk Flow", statusBarStyle: "black-translucent" },
+};
 
 export default async function ClientPortalLayout({ children }: { children: React.ReactNode }) {
   const current = await getCurrentClient();

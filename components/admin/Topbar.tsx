@@ -104,7 +104,7 @@ export default function Topbar({
     <div className="flex min-w-0 items-center gap-3">
       <button type="button" onClick={() => setMenuOpen((open) => !open)} aria-expanded={menuOpen} aria-label="Otwórz nawigację administratora" className="flex h-10 w-10 shrink-0 items-center justify-center border border-ink-white/20 text-lg text-ink-white hover:border-ink-gold hover:text-ink-gold md:hidden">☰</button>
       {pathname !== "/admin" && <Link href="/admin" aria-label="Wróć do panelu głównego" className="flex h-10 w-10 shrink-0 items-center justify-center border border-ink-white/20 text-lg text-ink-white hover:border-ink-gold hover:text-ink-gold md:hidden">←</Link>}
-      <p className="truncate text-xs tracking-[0.04em] text-ink-grey"><span className="md:hidden">PANEL ADMINA</span><span className="hidden md:inline">{ADMIN_ROLE_LABEL[normalizeAdminRole(adminRole)]} · <span className="text-ink-white">{adminEmail}</span></span></p>
+      <p className="truncate text-xs tracking-[0.04em] text-ink-grey"><span className="md:hidden">CoolInk Flow</span><span className="hidden md:inline">{ADMIN_ROLE_LABEL[normalizeAdminRole(adminRole)]} · <span className="text-ink-white">{adminEmail}</span></span></p>
     </div>
     <div className="flex items-center gap-2">
       <Link href="/admin/calendar" className="studio-primary-link hidden lg:inline-flex">+ Dodaj termin</Link>

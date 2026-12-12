@@ -7,11 +7,12 @@ import { messageRecipient, visibleMessages } from "@/lib/messageVisibility";
 import { coolinkDayRange, formatCoolinkDateTime, formatCoolinkTime } from "@/lib/dateTime";
 import { pendingLoyaltyCorrections } from "@/lib/loyaltyCorrections";
 import { getAdminSectionLayout } from "@/lib/adminSectionSettings";
-import { projectActions, sortStudioActions, visitContext, type StudioAction } from "@/lib/studioActions";
+import { projectActions, sortStudioActions, splitStudioActions, visitContext, type StudioAction } from "@/lib/studioActions";
 import AdminSections from "@/components/admin/AdminSections";
 import StudioActionQueue from "@/components/admin/StudioActionQueue";
 import FreeStudioSlots from "@/components/admin/FreeStudioSlots";
 import StatusBadge from "@/components/ui/StatusBadge";
+import { CalendarDays, ClipboardList, Clock3, MessageCircle } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 const fmt = (value: Date) => formatCoolinkDateTime(value, { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -49,13 +50,23 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   for (const correction of corrections) actions.push({ key: `correction-${correction.id}`, group: "settlements", priority: 1, title: `${correction.firstName} ${correction.lastName}`, detail: correction.note, cta: "Wyjaśnij korektę", href: `/admin/clients/${correction.clientId}`, dueAt: correction.voidedAt });
   for (const entry of waitlist) actions.push({ key: `waitlist-${entry.id}`, group: "waiting", priority: entry.offerExpiresAt && entry.offerExpiresAt < now ? 1 : 3, title: `${entry.client.firstName} ${entry.client.lastName} · ${entry.project.title}`, detail: entry.status === "offered" ? "Oferta terminu na liście rezerwowej" : "Oczekuje na wolny termin", cta: "Otwórz listę", href: "/admin/waitlist", dueAt: entry.offerExpiresAt, receivedAt: entry.createdAt });
   const ordered = sortStudioActions(actions);
+  const { active, waiting } = splitStudioActions(ordered);
+  const actionableCount = active.length;
+  const waitingCount = waiting.length;
   const visits = (items: typeof today, empty: string) => <section><div className="divide-y divide-ink-white/10">{items.map(visit => <Link key={visit.id} href={`/admin/calendar?appointment=${encodeURIComponent(visit.id)}`} className="flex flex-wrap items-center gap-3 py-3 text-sm"><time dateTime={visit.startsAt.toISOString()} className="min-w-24 text-ink-gold">{items === today ? `${formatCoolinkTime(visit.startsAt)}–${formatCoolinkTime(visit.endsAt)}` : fmt(visit.startsAt)}</time><div className="min-w-0 flex-1"><p className="font-medium">{visit.project.client.firstName} {visit.project.client.lastName}</p><p className="mt-1 text-xs text-ink-grey">{visit.project.title}</p></div><StatusBadge status={visit.status} /></Link>)}{!items.length && <p className="py-4 text-sm text-ink-grey">{empty}</p>}</div></section>;
   return <div className="studio-page w-full min-w-0">
     {access === "denied" && <p role="alert" className="text-sm text-amber-200">Twoja rola nie ma dostępu do tego obszaru.</p>}
-    <header className="flex flex-wrap items-center justify-between gap-4"><div><h1 className="studio-page-title">Dziś w studio</h1><p className="mt-1 text-sm text-ink-grey">{formatCoolinkDateTime(now, { weekday: "long", day: "numeric", month: "long" })}</p></div><div className="flex flex-wrap items-center gap-4 text-sm"><span>{today.length} wizyt dziś</span><span>{actions.filter(a => a.priority === 1).length} pilnych spraw</span>{admin.role === "owner" && <Link href="/admin/settings#system-health" className="text-ink-grey hover:text-ink-gold">Stan systemu →</Link>}</div></header>
+    <header className="flex flex-wrap items-center justify-between gap-4"><div><p className="studio-eyebrow">CENTRUM DOWODZENIA</p><h1 className="studio-page-title">Dziś w studio</h1><p className="mt-1 text-sm text-ink-grey">{formatCoolinkDateTime(now, { weekday: "long", day: "numeric", month: "long" })}</p></div><Link href="/admin/calendar" className="studio-primary-link"><CalendarDays aria-hidden size={16} /> Otwórz kalendarz</Link></header>
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Podsumowanie studia">{[
+      { label: "Wizyty dzisiaj", value: today.length, icon: CalendarDays },
+      { label: "Do zrobienia", value: actionableCount, icon: ClipboardList },
+      { label: "Oczekujące", value: waitingCount, icon: Clock3 },
+      { label: "Rozmowy do odpowiedzi", value: actions.filter(a => a.group === "messages").length, icon: MessageCircle },
+    ].map(({ label, value, icon: Icon }) => <div key={label} className="rounded-xl border border-ink-white/10 bg-ink-charcoal p-4"><Icon aria-hidden size={19} className="text-ink-gold" /><p className="mt-3 text-2xl font-semibold tabular-nums">{value}</p><p className="mt-1 text-xs text-ink-grey">{label}</p></div>)}</div>
+    {admin.role === "owner" && <Link href="/admin/settings#system-health" className="self-end text-xs text-ink-grey hover:text-ink-gold">Stan systemu →</Link>}
     <AdminSections scope="dashboard" initial={layout} masonry sections={[
       { id: "today", title: "Plan dnia", content: visits(today, "Brak wizyt na dziś.") },
-      { id: "actions", title: "Wymaga decyzji", content: <StudioActionQueue items={ordered.map(item => ({ ...item, visitAt: item.visitAt?.toISOString(), dueAt: item.dueAt?.toISOString(), receivedAt: item.receivedAt?.toISOString() }))} /> },
+      { id: "actions", title: "Do zrobienia", content: <StudioActionQueue items={ordered.map(item => ({ ...item, visitAt: item.visitAt?.toISOString(), dueAt: item.dueAt?.toISOString(), receivedAt: item.receivedAt?.toISOString() }))} /> },
       { id: "upcoming", title: "Najbliższe wizyty", content: visits(upcoming, "Brak wizyt w najbliższych 14 dniach.") },
       { id: "free", title: "Wolne okna", content: <FreeStudioSlots /> },
     ]} />

@@ -42,3 +42,11 @@ export function sortStudioActions(items: StudioAction[]) {
     return +(date(a) ?? Infinity) - +(date(b) ?? Infinity) || a.key.localeCompare(b.key);
   });
 }
+
+/** Overdue waiting cases still need a decision; passive waiting does not. */
+export function splitStudioActions<T extends { group: ActionGroup; priority: number }>(items: readonly T[]) {
+  return {
+    active: items.filter(item => item.group !== "waiting" || item.priority === 1).sort((a, b) => a.priority - b.priority),
+    waiting: items.filter(item => item.group === "waiting" && item.priority !== 1),
+  };
+}

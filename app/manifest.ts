@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/app",
-    name: "CoolInk Tattoo Studio",
-    short_name: "CoolInk",
+    name: "CoolInk Flow",
+    short_name: "CoolInk Flow",
     description: "Rezerwacje, projekty i kontakt z CoolInk Tattoo Studio w Zielonej Górze.",
     start_url: "/app/portal",
     scope: "/",

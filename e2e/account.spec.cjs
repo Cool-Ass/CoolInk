@@ -210,7 +210,7 @@ test("client login, own project navigation and logout", async ({ page }) => {
   await expect(page.getByText("NIEDOSTĘPNY", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("private-browser-note", { exact: false })).toHaveCount(0);
   await verifyCalendarPresentation(page);
-  // Exercise all four reservation steps through the actual responsive UI.
+  // Exercise the reservation steps through the actual responsive UI.
   await page.goto(`/app/portal/calendar?booking=${encodeURIComponent(slot.startsAt.toISOString())}`);
   const bookingDialog = page.getByRole("dialog").last();
   await bookingDialog.focus();
@@ -218,9 +218,9 @@ test("client login, own project navigation and logout", async ({ page }) => {
   expect(await bookingDialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);
   await page.getByLabel("NAZWA / KRÓTKI TEMAT (OPCJONALNIE)", { exact: true }).fill("Browser booked project");
   await page.getByLabel("OPIS / POMYSŁ", { exact: true }).fill("A complete isolated browser booking scenario.");
-  await page.getByRole("button", { name: "DALEJ", exact: true }).click();
+  await page.getByRole("button", { name: "Dalej: dokumenty", exact: true }).click();
   await page.getByRole("checkbox", { name: new RegExp(consent.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).check();
-  await page.getByRole("button", { name: "DALEJ", exact: true }).click();
+  await page.getByRole("button", { name: "Dalej: podsumowanie", exact: true }).click();
   await page.getByRole("checkbox", { name: "Potwierdzam poprawność projektu, terminu i zaakceptowanych wersji zgód.", exact: true }).check();
   const bookedResponse = page.waitForResponse((response) => response.url().endsWith("/api/client/appointments") && response.request().method() === "POST");
   await page.getByRole("button", { name: "WYŚLIJ PROŚBĘ O WIZYTĘ", exact: true }).click();
@@ -406,11 +406,11 @@ test("Flash gallery, booking, visit deposit and unique concurrent claims", async
   const uiSlot = await prisma.availableSlot.create({ data: { startsAt: uiStart, endsAt: new Date(uiStart.getTime() + 3600000), isPublic: true, title: "Flash UI fixture" } }); flashSlotIds.push(uiSlot.id);
   await page.goto(`/app/portal/calendar?flash=${uiFlash.id}&booking=${encodeURIComponent(uiStart.toISOString())}`);
   await expect(page.getByRole("region", { name: "Wybrany wzór Flash", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "DALEJ", exact: true }).click();
+  await page.getByRole("button", { name: /^Dalej: (dokumenty|podsumowanie)$/ }).click();
   const required = page.getByRole("dialog", { name: "Umów wizytę", exact: true }).getByRole("group", { name: "WYMAGANE ZGODY", exact: true });
   if (await required.count()) {
     for (const checkbox of await required.getByRole("checkbox").all()) if (await checkbox.isEnabled() && !await checkbox.isChecked()) await checkbox.check();
-    await page.getByRole("button", { name: "DALEJ", exact: true }).click();
+    await page.getByRole("button", { name: "Dalej: podsumowanie", exact: true }).click();
   }
   await expect(page.getByRole("list", { name: "Etapy rezerwacji" })).not.toContainText("TERMIN");
   await page.getByRole("checkbox", { name: "Potwierdzam poprawność projektu, terminu i zaakceptowanych wersji zgód.", exact: true }).check();
@@ -964,10 +964,10 @@ test("voucher issuance, focused booking, automatic settlement and truthful messa
     await expect(booking.getByRole("checkbox", { name: /nagrodę lojalnościową/ })).toHaveCount(0);
     await page.getByLabel("NAZWA / KRÓTKI TEMAT (OPCJONALNIE)", { exact: true }).fill("Browser voucher tattoo");
     await page.getByLabel("OPIS / POMYSŁ", { exact: true }).fill("Disposable end-to-end voucher booking.");
-    await page.getByRole("button", { name: "DALEJ", exact: true }).click();
+    await page.getByRole("button", { name: /^Dalej: (dokumenty|podsumowanie)$/ }).click();
     const pending = booking.locator("fieldset input[type=checkbox]");
-    if (await pending.count()) { for (const checkbox of await pending.all()) await checkbox.check(); await page.getByRole("button", { name: "DALEJ", exact: true }).click(); }
-    await expect(booking.getByRole("button", { name: "DALEJ", exact: true })).toHaveCount(0);
+    if (await pending.count()) { for (const checkbox of await pending.all()) await checkbox.check(); await page.getByRole("button", { name: "Dalej: podsumowanie", exact: true }).click(); }
+    await expect(booking.getByRole("button", { name: /^Dalej: (dokumenty|podsumowanie)$/ })).toHaveCount(0);
     const reward = booking.getByRole("checkbox", { name: /nagrodę lojalnościową/ });
     await expect(reward).toBeVisible(); await reward.check();
     const useVoucher = booking.getByRole("checkbox", { name: "Wykorzystaj voucher", exact: true });

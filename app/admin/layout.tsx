@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "CoolInk Studio Admin",
+  title: "CoolInk Flow — panel studia",
   manifest: "/admin.webmanifest",
-  appleWebApp: { capable: true, title: "CoolInk Admin", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "CoolInk Flow", statusBarStyle: "black-translucent" },
 };
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
