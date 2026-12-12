@@ -42,7 +42,7 @@ export default function ClientPortalShell({ firstName, unreadMessages, unreadNot
   return <main className="client-shell flex min-h-screen bg-ink-black text-ink-white">
     <a href="#client-workspace" className="studio-skip-link">Przejdź do treści</a>
     <aside className="studio-sidebar">
-      <Link href="/" aria-label="CoolInk Tattoo Studio" className="studio-sidebar-logo"><span className="h-8 w-24">{logo}</span></Link>
+      <Link href="/" aria-label="CoolInk Tattoo Studio" className="studio-sidebar-logo"><span className="h-8 w-24">{logo}</span><span className="ml-2 shrink-0 rounded-md border border-ink-gold/30 bg-ink-gold/10 px-2 py-1 text-[10px] font-semibold tracking-widest text-ink-gold">FLOW</span></Link>
       <div className="px-5 pb-2 pt-4"><p className="text-[9px] font-semibold tracking-[.18em] text-ink-grey/60">TWOJE KONTO</p><p className="mt-1 truncate text-sm text-ink-white">{firstName}</p></div>
       <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-2 py-2">
         {links.map(({ href, label, icon: Icon, exact }) => { const isActive = active(href, exact); return <Link key={href} href={href} data-active={isActive} className={`studio-nav-link ${isActive ? "text-ink-gold" : "text-ink-grey hover:text-ink-white"}`}><Icon className="h-3.5 w-3.5 shrink-0" />{label}{label === "Wiadomości" && unreadMessages > 0 && <span className="ml-auto rounded-full bg-ink-gold px-1.5 text-[9px] text-ink-black">{unreadMessages}</span>}</Link>; })}
@@ -52,7 +52,7 @@ export default function ClientPortalShell({ firstName, unreadMessages, unreadNot
 
     <div className="flex min-w-0 flex-1 flex-col">
       <header className="studio-topbar">
-        <div className="flex min-w-0 items-center gap-3"><Link href="/" aria-label="CoolInk Tattoo Studio" className="h-8 w-24 md:hidden">{logo}</Link><p className="hidden truncate text-xs tracking-[.04em] text-ink-grey md:block">Klient · <span className="text-ink-white">{firstName}</span></p></div>
+        <div className="flex min-w-0 items-center gap-3"><Link href="/" aria-label="CoolInk Tattoo Studio" className="h-8 w-24 shrink-0 md:hidden">{logo}</Link><span className="text-[10px] font-semibold tracking-widest text-ink-gold md:hidden">FLOW</span><p className="hidden truncate text-xs tracking-[.04em] text-ink-grey md:block">CoolInk Flow · <span className="text-ink-white">{firstName}</span></p></div>
         <div className="flex items-center gap-2"><ClientHeaderUtilities messages={messages} notifications={notifications} unreadMessages={unreadMessages} unreadNotifications={unreadNotifications} /><span className="hidden border border-ink-white/20 px-4 py-2.5 sm:block"><ClientLogoutButton /></span></div>
       </header>
       <div id="client-workspace" tabIndex={-1} className="client-workspace studio-workspace"><div className="mx-auto w-full max-w-[1280px]">{children}</div></div>
