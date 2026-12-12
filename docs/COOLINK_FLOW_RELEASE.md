@@ -25,3 +25,7 @@ Release scope: translate the actual interactive INKFLOW prototype into the exist
 
 ## Current implementation state
 PR #71 was merged as the initial groundwork. On ux/flow-complete: first real project board, client visits/payments/benefits pages, shared navigation, project direct-link and board styles, plus new regression assertions. These are work in progress, not the complete release. The checklist is deliberately unchecked until each item has been reviewed and verified. Do not equate adding a link or a static UI with completing an operational workflow. Update this document with concrete file/commit/test evidence as work proceeds.
+
+## 2026-12-12 — browser regression repair
+- Run [308](https://github.com/Cool-Ass/CoolInk/actions/runs/48960047402) on `1bf336de5731f26290dd3eca7cd747223e1def17`: lint, typecheck, unit, build, isolated DB authorization, backup, CodeQL and both previews passed; browser suite stopped at first test because the viewport assertion compared a Promise to true (29 tests did not run).
+- `bfe99d16e135d388d282220e51256cd60e8fae1c`: corrected `e2e/account.spec.cjs` to poll the actual resolved viewport width condition, retaining the original overflow threshold and assertion. Full CI on the new head remains required; no release gates marked complete.
