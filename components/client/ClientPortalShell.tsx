@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { CalendarCheck, FileText, Home, Menu, MessageCircle, User } from "lucide-react";
+import { CalendarCheck, FileText, Home, Menu, MessageCircle, User, Wallet, Heart, Gift, Plus } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import ClientHeaderUtilities from "@/components/client/ClientHeaderUtilities";
@@ -12,9 +12,13 @@ import { imageSource } from "@/lib/imageSource";
 const links = [
   { href: "/app/portal", label: "Start", icon: Home, exact: true },
   { href: "/app/portal/projects", label: "Tatuaże", icon: FileText, exact: false },
-  { href: "/app/portal/calendar", label: "Kalendarz", icon: CalendarCheck, exact: false },
+  { href: "/app/portal/visits", label: "Wizyty", icon: CalendarCheck, exact: false },
   { href: "/app/portal/messages", label: "Wiadomości", icon: MessageCircle, exact: false },
+  { href: "/app/portal/calendar", label: "Nowy tatuaż", icon: Plus, exact: false },
+  { href: "/app/portal/payments", label: "Płatności", icon: Wallet, exact: false },
   { href: "/app/portal/documents", label: "Dokumenty", icon: FileText, exact: false },
+  { href: "/app/portal/aftercare", label: "Pielęgnacja", icon: Heart, exact: false },
+  { href: "/app/portal/benefits", label: "Moje korzyści", icon: Gift, exact: false },
   { href: "/app/portal/profile", label: "Profil", icon: User, exact: false },
   { href: "/app/portal/flash", label: "Flash", icon: FileText, exact: false },
 ] as const;
@@ -44,7 +48,7 @@ export default function ClientPortalShell({ firstName, unreadMessages, unreadNot
     <aside className="studio-sidebar">
       <Link href="/" aria-label="CoolInk Tattoo Studio" className="studio-sidebar-logo"><span className="h-8 w-24">{logo}</span><span className="ml-2 shrink-0 rounded-md border border-ink-gold/30 bg-ink-gold/10 px-2 py-1 text-[10px] font-semibold tracking-widest text-ink-gold">FLOW</span></Link>
       <div className="px-5 pb-2 pt-4"><p className="text-[9px] font-semibold tracking-[.18em] text-ink-grey/60">TWOJE KONTO</p><p className="mt-1 truncate text-sm text-ink-white">{firstName}</p></div>
-      <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-2 py-2">
+      <nav aria-label="Strefa klienta" className="flex flex-1 flex-col gap-1 overflow-y-auto px-2 py-2"><Link href="/app/portal/calendar" className="studio-primary-link mb-2"><Plus className="h-4 w-4" aria-hidden />Wybierz termin</Link>
         {links.map(({ href, label, icon: Icon, exact }) => { const isActive = active(href, exact); return <Link key={href} href={href} data-active={isActive} className={`studio-nav-link ${isActive ? "text-ink-gold" : "text-ink-grey hover:text-ink-white"}`}><Icon className="h-3.5 w-3.5 shrink-0" />{label}{label === "Wiadomości" && unreadMessages > 0 && <span className="ml-auto rounded-full bg-ink-gold px-1.5 text-[9px] text-ink-black">{unreadMessages}</span>}</Link>; })}
       </nav>
       <div className="border-t border-ink-white/10 px-5 py-3.5"><Link href="/" className="text-[10px] tracking-[.1em] text-ink-grey hover:text-ink-gold">↗ ZOBACZ STRONĘ</Link></div>
@@ -62,6 +66,6 @@ export default function ClientPortalShell({ firstName, unreadMessages, unreadNot
       {primaryLinks.map(({ href, label, icon: Icon, exact }) => <Link key={href} href={href} onClick={() => setMoreOpen(false)} className={`relative flex min-h-12 flex-col items-center justify-center gap-1 px-1 text-[9px] ${active(href, exact) ? "text-ink-gold" : "text-ink-grey"}`}><Icon className="h-4 w-4" />{label.toLocaleUpperCase("pl-PL")}{label === "Wiadomości" && unreadMessages > 0 && <span className="absolute right-2 top-0 rounded-full bg-ink-gold px-1.5 text-[9px] text-ink-black">{unreadMessages}</span>}</Link>)}
       <button type="button" onClick={() => setMoreOpen((open) => !open)} aria-expanded={moreOpen} className="flex min-h-12 flex-col items-center justify-center gap-1 px-1 text-[9px] text-ink-grey"><Menu className="h-4 w-4" />WIĘCEJ</button>
     </nav>
-    {moreOpen && <div className="fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 border border-ink-white/15 bg-ink-charcoal p-2 shadow-2xl md:hidden"><div className="grid grid-cols-2 gap-2">{secondaryLinks.map(({ href, label, icon: Icon, exact }) => <Link key={href} href={href} onClick={() => setMoreOpen(false)} className={`flex min-h-12 items-center justify-center gap-2 border text-[10px] ${active(href, exact) ? "border-ink-gold text-ink-gold" : "border-ink-white/15 text-ink-grey"}`}><Icon className="h-4 w-4" />{label.toLocaleUpperCase("pl-PL")}</Link>)}</div><div className="mt-2 flex justify-center border border-ink-white/15 py-3 sm:hidden"><ClientLogoutButton /></div></div>}
+    {moreOpen && <div className="fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 max-h-[60dvh] overflow-y-auto rounded-xl border border-ink-white/15 bg-ink-charcoal p-2 shadow-2xl md:hidden"><div className="grid grid-cols-2 gap-2">{secondaryLinks.map(({ href, label, icon: Icon, exact }) => <Link key={href} href={href} onClick={() => setMoreOpen(false)} className={`flex min-h-12 items-center justify-center gap-2 border text-[10px] ${active(href, exact) ? "border-ink-gold text-ink-gold" : "border-ink-white/15 text-ink-grey"}`}><Icon className="h-4 w-4" />{label.toLocaleUpperCase("pl-PL")}</Link>)}</div><div className="mt-2 flex justify-center border border-ink-white/15 py-3 sm:hidden"><ClientLogoutButton /></div></div>}
   </main>;
 }

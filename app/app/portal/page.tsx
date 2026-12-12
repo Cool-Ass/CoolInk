@@ -7,7 +7,7 @@ import { getCurrentClient } from "@/lib/clientAuth";
 import { prisma } from "@/lib/prisma";
 
 import { formatCoolinkDateTime } from "@/lib/dateTime";
-import { CalendarDays, Images, MessageCircle, ArrowUpRight, CheckCircle2, FilePenLine, Wallet, Clock3 } from "lucide-react";
+import { CalendarDays, Images, MessageCircle, ArrowUpRight, CheckCircle2, FilePenLine, Wallet, Clock3, Plus } from "lucide-react";
 import LoyaltyCard from "@/components/client/LoyaltyCard";
 import ClientAnnouncements from "@/components/client/ClientAnnouncements";
 import { getClientAnnouncements } from "@/lib/announcements";
@@ -64,10 +64,11 @@ export default async function ClientPortalPage({ searchParams }: { searchParams:
   const announcements = await getClientAnnouncements(current.id);
 
   return <div className="studio-page">
-    <header>
-      <p className="studio-eyebrow">STREFA KLIENTA</p>
+    <header className="flex flex-wrap items-end justify-between gap-3"><div>
+      <p className="studio-eyebrow">COOLINK FLOW · TWÓJ TATUAŻ</p>
       <h1 className="studio-page-title">Cześć, {client.firstName}.</h1>
-    </header>
+      <p className="studio-page-description">Twój tatuaż od pierwszego pomysłu do ostatniej sesji.</p>
+    </div><Link href="/app/portal/calendar" className="studio-primary-link"><Plus aria-hidden size={16}/> Nowy tatuaż</Link></header>
     <section className="studio-panel space-y-4" aria-labelledby="client-tasks-title">
       <div className="flex items-center justify-between gap-3">
         <div><p className="studio-eyebrow">TWÓJ NASTĘPNY KROK</p><h2 id="client-tasks-title" className="mt-1 text-xl font-semibold">Do zrobienia</h2></div>
@@ -89,6 +90,9 @@ export default async function ClientPortalPage({ searchParams }: { searchParams:
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       <Link href="/app/portal/projects" className="studio-shortcut"><Images aria-hidden /><div><p className="text-sm font-medium">Twoje tatuaże · {projects.length}</p><p className="mt-1 text-xs text-ink-grey">Inspiracje, historia i szczegóły.</p></div></Link>
       <Link href={`/app/portal/calendar${booking ? `?booking=${encodeURIComponent(booking)}` : ""}`} className="studio-shortcut"><CalendarDays aria-hidden /><div><p className="text-sm font-medium">Wolne terminy</p><p className="mt-1 text-xs text-ink-grey">Umów wizytę lub konsultację.</p></div></Link>
+      <Link href="/app/portal/visits" className="studio-shortcut"><CalendarDays aria-hidden /><div><p className="text-sm font-medium">Moje wizyty</p><p className="mt-1 text-xs text-ink-grey">Terminy i historia sesji.</p></div></Link>
+      <Link href="/app/portal/payments" className="studio-shortcut"><Wallet aria-hidden /><div><p className="text-sm font-medium">Płatności</p><p className="mt-1 text-xs text-ink-grey">Zadatki i rozliczenia.</p></div></Link>
+      <Link href="/app/portal/documents" className="studio-shortcut"><FilePenLine aria-hidden /><div><p className="text-sm font-medium">Dokumenty</p><p className="mt-1 text-xs text-ink-grey">Zgody i podpisy.</p></div></Link>
       <Link href="/app/portal/messages" className="studio-shortcut"><MessageCircle aria-hidden /><div><p className="text-sm font-medium">Kontakt ze studiem</p><p className="mt-1 text-xs text-ink-grey">Ustalmy szczegóły Twojego pomysłu.</p></div></Link>
     </div>
   </div>;

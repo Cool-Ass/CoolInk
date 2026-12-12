@@ -115,7 +115,11 @@ async function main() {
     const deepLink = await call(`/app/portal/projects?project=${projectA}&appointment=${proposedA.id}`, {}, a.cookie);
     assert(deepLink.response.status === 200 && deepLink.body.includes("RLS project A"), "Project deep link failed");
     const visits = await call("/app/portal/visits", {}, a.cookie); assert(visits.response.status === 200, `project visits returned ${visits.response.status}`);
-    assert(visits.body.includes("PROJEKTY / ZGŁOSZENIA") && visits.body.includes("RLS project A"), "project view did not render the client-owned project");
+    assert(visits.body.includes("Moje wizyty") && visits.body.includes("RLS project A") && !visits.body.includes("RLS project B"), "visits view did not isolate the client-owned project");
+    const otherVisits = await call("/app/portal/visits", {}, b.cookie);
+    assert(otherVisits.response.status === 200 && !otherVisits.body.includes("RLS project A"), "visits view leaked another client project");
+    const payments = await call("/app/portal/payments", {}, b.cookie);
+    assert(payments.response.status === 200 && payments.body.includes("Płatności") && !payments.body.includes("RLS project A"), "payments view failed or leaked another client project");
     console.log("PASS: contact security, client registration/login, same-e-mail admin/client isolation, profile, projects, proposal accept/reject, notifications, documents, ICS, Google Calendar link restrictions and A/B endpoint isolation.");
   } finally {
     if (contactMessageId) await prisma.contactMessage.delete({ where: { id: contactMessageId } }).catch(() => null);
