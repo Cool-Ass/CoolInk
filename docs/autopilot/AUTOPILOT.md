@@ -2,6 +2,11 @@
 
 ## Checkpoint — SECURITY-RELEASE-20261210
 
+- Aktualizacja z 12 grudnia zastępuje wcześniejszy alarm Kalendarza.
+  Sześć eksportów obsłużono, kolejka jest pusta. Pełna synchronizacja
+  i monitoring przeszły. Google zatwierdził markę i została opublikowana.
+  Do oceny zakresów Google wymaga filmu. Szczegóły w RELEASE_LOG.
+
 - Aktualizacja11 grudnia: PR70 scalony jako06f83e9; exact-main CI48669289223,
   pełny restore48669289247 z zapisanego backup48618677406 i monitoring
   odzyskiwania48669626119/48705183688 SUCCESS. Wcześniejszy błąd testu logout

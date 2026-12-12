@@ -1,5 +1,22 @@
 # Rejestr wydań i rollback
 
+## 2026-12-12 — przywrócenie synchronizacji Google Calendar
+
+- Po odnowieniu uprawnień tego samego konta i ponownym pobraniu listy kalendarzy
+  zachowano wybrany kalendarz. Ponowienie sześciu zaległych eksportów opróżniło
+  kolejkę. Po odświeżeniu panelu nadal było 0 oczekujących zmian.
+- [Eksport Google](https://github.com/Cool-Ass/CoolInk/actions/runs/48915744254)
+  oraz [monitoring odzyskiwania](https://github.com/Cool-Ass/CoolInk/actions/runs/48915747785)
+  zakończyły się powodzeniem po ręcznym uruchomieniu na main.
+- Pełna synchronizacja o 02:57 CET dała 20 importów i 25 eksportów.
+  Są to liczniki przetwarzania. Panel stanu po odświeżeniu wskazuje sukces
+  Kalendarza i monitoringu. Błąd z 11 grudnia pozostał w historii.
+- Google zatwierdził markę i opublikowano ją na ekranie zgody.
+  Oddzielna weryfikacja uprawnień Kalendarza pozostaje otwarta.
+  Formularz zawiera szkic uzasadnienia. Do zapisu brakuje filmu na YouTube.
+- Na karcie klienta potwierdzono dostępność blokowania konta i przejścia
+  do usuwania danych. Nie wykonano żadnej z tych operacji.
+
 ## 2026-12-10 — PR68, produkcja coolinktattoo.studio
 
 - Zgoda: SECURITY-RELEASE-20261210 w DECISIONS oraz jawne polecenie właściciela
