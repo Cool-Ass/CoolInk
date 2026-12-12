@@ -37,6 +37,7 @@ export default async function ClientProfile({ params }: { params: Promise<{ id: 
     kind: project.kind,
     consultationMode: project.consultationMode,
     status: project.status,
+    clientArchived: Boolean(project.clientArchivedAt),
 
     internalNotes: project.internalNotes,
     nextAction: project.nextAction,
@@ -50,7 +51,7 @@ export default async function ClientProfile({ params }: { params: Promise<{ id: 
     depositStatus: project.depositStatus,
     depositAmount: project.depositAmount,
     depositPaymentMethod: project.depositPaymentMethod,
-    appointments: project.appointments.map((item) => ({ id: item.id, startsAt: item.startsAt.toISOString(), endsAt: item.endsAt.toISOString(), status: item.status, notes: item.notes, price: item.price, createdAt: item.createdAt.toISOString() })),
+    appointments: project.appointments.map((item) => ({ id: item.id, startsAt: item.startsAt.toISOString(), endsAt: item.endsAt.toISOString(), status: item.status, serviceType: item.serviceType, notes: item.notes, price: item.price, createdAt: item.createdAt.toISOString() })),
     activities: project.activities.map((item) => ({ id: item.id, message: item.message, createdAt: item.createdAt.toISOString() })),
     images: project.images.map((image) => ({ id: image.id, caption: image.caption, createdAt: image.createdAt.toISOString(), url: privateImageUrl(image.id, "admin", admin?.id || "") })),
     messages: project.messages.map((item) => ({ id: item.id, author: item.author, body: item.body, createdAt: item.createdAt.toISOString(), readAt: item.readAt?.toISOString() ?? null, deliveredAt: item.deliveredAt?.toISOString() ?? null, attachment: item.attachment ? { ...item.attachment, url: privateImageUrl(item.attachment.id, "admin", admin?.id || "") } : null })),
