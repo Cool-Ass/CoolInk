@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { BarChart3, CalendarClock, CalendarDays, FileText, Image as ImageIcon, LayoutDashboard, LibraryBig, Megaphone, MessageSquare, PackageOpen, PanelsTopLeft, Settings, Users, Wallet } from "lucide-react";
+import { BarChart3, CalendarClock, CalendarDays, FolderKanban, FileText, Image as ImageIcon, LayoutDashboard, LibraryBig, Megaphone, MessageSquare, PackageOpen, PanelsTopLeft, Settings, Users, Wallet } from "lucide-react";
 import { imageSource } from "@/lib/imageSource";
 import { normalizeAdminRole, type AdminRole } from "@/lib/adminPermissions";
 
@@ -13,6 +13,7 @@ export const ADMIN_SECTIONS = [
     links: [
       { href: "/admin", label: "Dziś", icon: LayoutDashboard, exact: true },
       { href: "/admin/calendar", label: "Kalendarz", icon: CalendarDays },
+      { href: "/admin/projects", label: "Zgłoszenia i projekty", icon: FolderKanban },
       { href: "/admin/clients", label: "Klienci", icon: Users },
       { href: "/admin/messages", label: "Skrzynka", icon: MessageSquare },
       { href: "/admin/assistant", label: "Asystent AI", icon: MessageSquare },
