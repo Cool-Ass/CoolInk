@@ -1,7 +1,7 @@
 {
   "id": "/admin",
-  "name": "CoolInk Studio Admin",
-  "short_name": "CoolInk Admin",
+  "name": "CoolInk Flow — panel studia",
+  "short_name": "Flow Studio",
   "description": "Zarządzanie studiem, klientami, wizytami i kalendarzem CoolInk.",
   "start_url": "/admin",
   "scope": "/",
