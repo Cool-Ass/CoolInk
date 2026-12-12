@@ -7,7 +7,7 @@ import { messageRecipient, visibleMessages } from "@/lib/messageVisibility";
 import { coolinkDayRange, formatCoolinkDateTime, formatCoolinkTime } from "@/lib/dateTime";
 import { pendingLoyaltyCorrections } from "@/lib/loyaltyCorrections";
 import { getAdminSectionLayout } from "@/lib/adminSectionSettings";
-import { projectActions, sortStudioActions, visitContext, type StudioAction } from "@/lib/studioActions";
+import { projectActions, sortStudioActions, splitStudioActions, visitContext, type StudioAction } from "@/lib/studioActions";
 import AdminSections from "@/components/admin/AdminSections";
 import StudioActionQueue from "@/components/admin/StudioActionQueue";
 import FreeStudioSlots from "@/components/admin/FreeStudioSlots";
@@ -50,8 +50,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   for (const correction of corrections) actions.push({ key: `correction-${correction.id}`, group: "settlements", priority: 1, title: `${correction.firstName} ${correction.lastName}`, detail: correction.note, cta: "Wyjaśnij korektę", href: `/admin/clients/${correction.clientId}`, dueAt: correction.voidedAt });
   for (const entry of waitlist) actions.push({ key: `waitlist-${entry.id}`, group: "waiting", priority: entry.offerExpiresAt && entry.offerExpiresAt < now ? 1 : 3, title: `${entry.client.firstName} ${entry.client.lastName} · ${entry.project.title}`, detail: entry.status === "offered" ? "Oferta terminu na liście rezerwowej" : "Oczekuje na wolny termin", cta: "Otwórz listę", href: "/admin/waitlist", dueAt: entry.offerExpiresAt, receivedAt: entry.createdAt });
   const ordered = sortStudioActions(actions);
-  const actionableCount = actions.filter(item => item.group !== "waiting" || item.priority === 1).length;
-  const waitingCount = actions.length - actionableCount;
+  const { active, waiting } = splitStudioActions(ordered);
+  const actionableCount = active.length;
+  const waitingCount = waiting.length;
   const visits = (items: typeof today, empty: string) => <section><div className="divide-y divide-ink-white/10">{items.map(visit => <Link key={visit.id} href={`/admin/calendar?appointment=${encodeURIComponent(visit.id)}`} className="flex flex-wrap items-center gap-3 py-3 text-sm"><time dateTime={visit.startsAt.toISOString()} className="min-w-24 text-ink-gold">{items === today ? `${formatCoolinkTime(visit.startsAt)}–${formatCoolinkTime(visit.endsAt)}` : fmt(visit.startsAt)}</time><div className="min-w-0 flex-1"><p className="font-medium">{visit.project.client.firstName} {visit.project.client.lastName}</p><p className="mt-1 text-xs text-ink-grey">{visit.project.title}</p></div><StatusBadge status={visit.status} /></Link>)}{!items.length && <p className="py-4 text-sm text-ink-grey">{empty}</p>}</div></section>;
   return <div className="studio-page w-full min-w-0">
     {access === "denied" && <p role="alert" className="text-sm text-amber-200">Twoja rola nie ma dostępu do tego obszaru.</p>}
