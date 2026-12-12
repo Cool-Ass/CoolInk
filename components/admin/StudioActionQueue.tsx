@@ -3,15 +3,14 @@ import ContinuationReminder from "@/components/admin/ContinuationReminder";
 import { useState } from "react";
 import { ArrowUpRight, CheckCircle2, Clock3 } from "lucide-react";
 import Link from "next/link";
-import { ACTION_GROUPS, type ActionGroup } from "@/lib/studioActions";
+import { ACTION_GROUPS, splitStudioActions, type ActionGroup } from "@/lib/studioActions";
 import { formatCoolinkDateTime } from "@/lib/dateTime";
 type Item = { key: string; group: ActionGroup; priority: number; title: string; detail: string; href: string; cta: string; projectId?: string; visitAt?: string | null; visitLabel?: string; dueAt?: string | null; receivedAt?: string | null };
 const fmt = (value: string) => formatCoolinkDateTime(value, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 export default function StudioActionQueue({ items }: { items: Item[] }) {
   const [group, setGroup] = useState<ActionGroup | "all">("all");
   const [showWaiting, setShowWaiting] = useState(false);
-  const active = items.filter(item => item.group !== "waiting" || item.priority === 1).sort((a, b) => a.priority - b.priority);
-  const waiting = items.filter(item => item.group === "waiting" && item.priority !== 1);
+  const { active, waiting } = splitStudioActions(items);
   const visible = group === "all" ? active : active.filter(item => item.group === group);
   return <section aria-label="Kolejka działań" className="space-y-4">
     <div className="flex items-center justify-between gap-3"><p className="text-sm text-ink-grey"><strong className="text-ink-white">{active.length}</strong> spraw do obsłużenia</p><span className="rounded-full bg-ink-gold/10 px-3 py-1 text-xs text-ink-gold">{active.filter(i => i.priority === 1).length} pilnych</span></div>
