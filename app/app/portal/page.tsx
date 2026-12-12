@@ -20,7 +20,7 @@ export default async function ClientPortalPage({ searchParams }: { searchParams:
   if (!current) redirect("/app");
   const { booking } = await searchParams;
   const now = new Date();
-  const [client, projects, activeVisits, documents, pendingDeposits, depositInstructions, latestCompleted] = await Promise.all([
+  const [client, projects, activeVisits, documents, depositVisits, depositInstructions, latestCompleted] = await Promise.all([
     prisma.client.findUniqueOrThrow({ where: { id: current.id }, select: { firstName: true } }),
     prisma.tattooProject.findMany({
       where: { clientId: current.id, clientArchivedAt: null, status: { not: "cancelled" } },
@@ -34,7 +34,10 @@ export default async function ClientPortalPage({ searchParams }: { searchParams:
     getDepositInstructions(),
     prisma.appointment.findFirst({ where: { project: { clientId: current.id, kind: "tattoo" }, status: "completed", OR: [{ serviceType: null }, { serviceType: "tattoo" }] }, orderBy: { endsAt: "desc" }, include: { project: { select: { id: true, title: true } }, loyaltyEntry: { select: { voidedAt: true } } } }),
   ]);
-  const nextVisit = activeVisits[0];
+  // Exclude expired waitlist offers using the same active-visit predicate as the journey.
+  const activeIds = new Set(activeVisits.map(visit => visit.id));
+  const pendingDeposits = depositVisits.filter(visit => activeIds.has(visit.id));
+  const nextVisit = activeVisits.find(visit => visit.status === "confirmed") ?? activeVisits[0];
   const primary = projects.find(project => project.id === nextVisit?.project.id) ?? projects.find(project => project.status === "awaiting_client") ?? projects.find(project => !["completed", "cancelled"].includes(project.status));
   const missingFor = (visit: (typeof activeVisits)[number]) =>
     visit.status === "confirmed" && visit.project.kind === "tattoo" && (!visit.serviceType || visit.serviceType === "tattoo")
