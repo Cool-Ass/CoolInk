@@ -680,7 +680,17 @@ test("admin login, client card rendering and logout", async ({ page }) => {
     const projectLink = board.getByRole("link").filter({ hasText: "Browser queue dates" });
     await expect(projectLink).toHaveCount(1);
     await projectLink.click();
-    await expect(page.getByRole("dialog", { name: "Browser queue dates", exact: true })).toBeVisible();
+    const projectDrawer = page.getByRole("dialog", { name: "Browser queue dates", exact: true });
+    await expect(projectDrawer).toBeVisible();
+    await expect(projectDrawer.getByRole("region", { name: "Sesje i działania projektu" }).getByRole("link", { name: /OCZEKUJE NA DECYZJĘ STUDIA/ })).toHaveCount(2);
+    await projectDrawer.getByRole("link", { name: "Zaplanuj kolejną sesję", exact: true }).click();
+    const nextSession = page.getByRole("dialog", { name: "Projekt i wizyta", exact: true });
+    await expect(nextSession).toBeVisible();
+    await expect(nextSession.getByLabel("KLIENT", { exact: true })).toHaveValue(queueClient.id);
+    await expect(nextSession.getByLabel("PROJEKT", { exact: true })).toHaveValue(queueProject.id);
+    await page.keyboard.press("Escape");
+    await expect(nextSession).toHaveCount(0);
+    expect(await prisma.appointment.count({ where: { projectId: queueProject.id } })).toBe(2);
     await page.goto("/admin");
     const queue = page.getByRole("region", { name: "Kolejka działań", exact: true });
     await expect(queue).toBeVisible();
