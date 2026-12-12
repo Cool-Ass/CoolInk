@@ -1,0 +1,42 @@
+import Link from "next/link";
+import { prisma } from "@/lib/prisma";
+import { requireAdminPage } from "@/lib/adminPage";
+import { FLOW_STAGES, flowStage, flowProjectHref } from "@/lib/flowProjectStages";
+import { formatCoolinkDateTime } from "@/lib/dateTime";
+import { ADMIN_STATUS_LABEL, isProjectStatus } from "@/lib/projectWorkflow";
+import StatusBadge from "@/components/ui/StatusBadge";
+
+export const dynamic = "force-dynamic";
+
+export default async function FlowProjectsPage({ searchParams }: { searchParams: Promise<{ view?: string; q?: string }> }) {
+  await requireAdminPage("operations.manage");
+  const query = await searchParams;
+  const inbox = query.view === "requests";
+  const history = query.view === "history";
+  const q = typeof query.q === "string" ? query.q.trim().slice(0, 100) : "";
+  const records = await prisma.tattooProject.findMany({
+    where: {
+      ...(history ? { OR: [{ status: { in: ["completed", "cancelled"] } }, { clientArchivedAt: { not: null } }] } : { clientArchivedAt: null, status: { notIn: ["completed", "cancelled"] } }),
+      ...(inbox ? { status: { in: ["inquiry", "reviewing", "awaiting_client", "date_proposed", "awaiting_confirmation", "awaiting_deposit", "accepted"] } } : {}),
+      ...(q ? { AND: [{ OR: [{ title: { contains: q, mode: "insensitive" as const } }, { client: { firstName: { contains: q, mode: "insensitive" as const } } }, { client: { lastName: { contains: q, mode: "insensitive" as const } } }] }] } : {}),
+    },
+    select: { id: true, clientId: true, title: true, status: true, kind: true, nextAction: true, nextActionDueAt: true, clientArchivedAt: true, estimatedSessionsMin: true, estimatedSessionsMax: true, client: { select: { firstName: true, lastName: true } }, appointments: { select: { id: true, startsAt: true, endsAt: true, status: true }, orderBy: { startsAt: "asc" } } },
+    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+  });
+  const now = new Date();
+  const columns = history ? FLOW_STAGES : FLOW_STAGES.filter(stage => stage.id !== "finished" && (!inbox || ["inbox", "waiting", "unknown"].includes(stage.id)));
+  return <div className="studio-page">
+    <header className="flex flex-wrap items-end justify-between gap-4"><div><p className="studio-eyebrow">COOLINK FLOW · OPERACJE</p><h1 className="studio-page-title">{inbox ? "Zgłoszenia" : history ? "Historia projektów" : "Projekty"}</h1><p className="studio-page-description">Od pomysłu do ostatniej sesji. Otwórz kartę, aby obsłużyć projekt w istniejącym systemie.</p></div><Link href="/admin/clients" className="studio-primary-link">Klienci i nowe projekty</Link></header>
+    <div className="studio-panel flex flex-wrap items-center justify-between gap-3"><nav aria-label="Widok projektów" className="flex flex-wrap gap-2">{[["", "Aktywne"], ["requests", "Zgłoszenia"], ["history", "Historia"]].map(([value, label]) => <Link key={label} aria-current={(query.view || "") === value ? "page" : undefined} className={ (query.view || "") === value ? "studio-primary-link" : "studio-secondary-link"} href={`/admin/projects?${new URLSearchParams({ ...(value ? { view: value } : {}), ...(q ? { q } : {}) })}`}>{label}</Link>)}</nav><form className="flex min-w-0 flex-wrap gap-2" action="/admin/projects">{query.view && <input type="hidden" name="view" value={query.view} />}<input className="studio-input !w-auto max-w-full" name="q" aria-label="Szukaj projektu lub klienta" placeholder="Szukaj projektu lub klienta" defaultValue={q} /><button className="studio-secondary-link" type="submit">Szukaj</button></form></div>
+    <p className="text-sm text-ink-grey">{records.length} projektów w tym widoku</p>
+    <div className="flow-board" aria-label="Etapy projektów">{columns.map(stage => {
+      const items = records.filter(project => flowStage(project.status) === stage.id);
+      if ((stage.id === "unknown" || history) && !items.length) return null;
+      return <section key={stage.id} className="flow-board-column" aria-label={stage.label}><h2 className="flex items-center justify-between gap-2 font-semibold">{stage.label}<span className="text-sm text-ink-grey">{items.length}</span></h2>{items.map(project => {
+        const next = project.appointments.find(visit => visit.endsAt >= now && ["requested", "proposed", "confirmed"].includes(visit.status));
+        const finished = project.appointments.filter(visit => visit.status === "completed" && project.kind === "tattoo").length;
+        return <article className="flow-board-card" key={project.id}><Link href={flowProjectHref(project.clientId, project.id)} className="block min-w-0"><p className="text-xs text-ink-grey">{project.client.firstName} {project.client.lastName}</p><h3 className="mt-1 break-words font-semibold">{project.title}</h3><div className="mt-2"><StatusBadge status={project.status}>{isProjectStatus(project.status) ? ADMIN_STATUS_LABEL[project.status] : "Do weryfikacji"}</StatusBadge></div>{project.clientArchivedAt && <p className="mt-2 text-xs text-ink-grey">W archiwum klienta</p>}{project.kind === "tattoo" && <p className="mt-2 text-xs text-ink-grey">Ukończone sesje: {finished}{project.estimatedSessionsMin ? ` / ${project.estimatedSessionsMin}${project.estimatedSessionsMax && project.estimatedSessionsMax !== project.estimatedSessionsMin ? `–${project.estimatedSessionsMax}` : ""}` : ""}</p>}{project.nextAction && <p className="mt-2 break-words text-sm text-ink-gold">{project.nextAction}</p>}{project.nextActionDueAt && <p className="mt-1 text-xs text-ink-grey">Do: {formatCoolinkDateTime(project.nextActionDueAt)}</p>}</Link>{next && <Link className="studio-secondary-link mt-3 w-full" href={`/admin/calendar?appointment=${next.id}`}>Wizyta · {formatCoolinkDateTime(next.startsAt)}</Link>}</article>;
+      })}{!items.length && <p className="rounded-lg border border-dashed border-ink-white/15 p-3 text-xs text-ink-grey">Brak projektów na tym etapie.</p>}</section>;
+    })}</div>{!records.length && <p className="studio-panel text-sm text-ink-grey">Nie znaleziono projektów.</p>}
+  </div>;
+}
