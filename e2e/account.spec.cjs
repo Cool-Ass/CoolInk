@@ -168,7 +168,7 @@ test("client login, own project navigation and logout", async ({ page }) => {
   await page.goto("/app/portal/visits");
   await expect(page.getByRole("heading", { name: "Moje wizyty", exact: true })).toBeVisible();
   await expect(page.locator("article").filter({ hasText: projectTitle })).toHaveCount(2);
-  await expect(page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await page.goto("/app/portal/benefits");
   await expect(page.getByRole("heading", { name: "Moje korzyści", exact: true })).toBeVisible();
   await page.goto(`/app/portal/projects?project=${project.id}&appointment=${depositVisit.id}`);
