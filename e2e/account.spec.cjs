@@ -144,6 +144,12 @@ test("client login, own project navigation and logout", async ({ page }) => {
   const depositVisit = await prisma.appointment.create({ data: { projectId: project.id, startsAt: new Date("2030-01-08T10:00:00Z"), endsAt: new Date("2030-01-08T11:00:00Z"), status: "confirmed", depositStatus: "awaiting", depositAmount: 300 } });
   const sibling = await prisma.appointment.create({ data: { projectId: project.id, startsAt: new Date("2030-01-09T10:00:00Z"), endsAt: new Date("2030-01-09T11:00:00Z"), status: "confirmed", depositStatus: "paid", depositAmount: 500 } });
   await page.goto("/app/portal");
+  const upcoming = page.getByRole("region", { name: "Nadchodzące wizyty", exact: true });
+  const upcomingSessions = upcoming.getByRole("link").filter({ hasText: projectTitle });
+  await expect(upcomingSessions).toHaveCount(2);
+  await expect(upcomingSessions.nth(0)).toHaveAttribute("href", `/app/portal/projects?project=${project.id}&appointment=${depositVisit.id}`);
+  await expect(upcomingSessions.nth(1)).toHaveAttribute("href", `/app/portal/projects?project=${project.id}&appointment=${sibling.id}`);
+  await expect(upcomingSessions.nth(1)).toContainText("Potwierdzona");
   const blik = page.getByRole("region", { name: "Zadatek BLIK na telefon", exact: true });
   await expect(blik).toBeVisible();
   await expect(blik.getByText("530 178 346", { exact: true })).toBeVisible();
