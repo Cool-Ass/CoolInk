@@ -20,6 +20,7 @@ export default function ProjectManager({
   initialKind,
   consultationMode,
   initialStatus,
+  initialProposalOpen = false,
   initialNotes,
   estimatedSessionsMin,
   estimatedSessionsMax,
@@ -40,6 +41,7 @@ export default function ProjectManager({
   initialKind: string;
   consultationMode: string | null;
   initialStatus: string;
+  initialProposalOpen?: boolean;
   initialNotes: string | null;
   estimatedSessionsMin: number | null;
   estimatedSessionsMax: number | null;
@@ -69,7 +71,7 @@ export default function ProjectManager({
   const [nextAction, setNextAction] = useState(initialNextAction ?? "");
   const [nextActionDueAt, setNextActionDueAt] = useState(initialNextActionDueAt ? toCoolinkDateTimeInput(initialNextActionDueAt) : "");
   const [saving, setSaving] = useState(false);
-  const [proposalOpen, setProposalOpen] = useState(false);
+  const [proposalOpen, setProposalOpen] = useState(initialProposalOpen);
   const [proposal, setProposal] = useState({
     startsAt: "",
     duration: "60",
@@ -147,9 +149,9 @@ export default function ProjectManager({
   }
   async function propose(event: FormEvent) {
     event.preventDefault();
-    const startsAt = new Date(proposal.startsAt);
+    const startsAt = new Date(localDateTimeToIso(proposal.startsAt));
     const endsAt = new Date(startsAt);
-    endsAt.setMinutes(endsAt.getMinutes() + Number(proposal.duration));
+    endsAt.setTime(startsAt.getTime() + Number(proposal.duration) * 60_000);
     setProposing(true);
     try {
       const res = await fetch(
