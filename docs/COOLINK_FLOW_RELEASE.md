@@ -37,3 +37,8 @@ PR #71 was merged as the initial groundwork. On ux/flow-complete: first real pro
 - 1d5e954b, 33dcd5a9, 1dddebf2, 8ec26b5f, a9bfc7d5: project workspace shows sessions and direct actions for conversation, history/settlement and new session prefilled to the actual existing project and client, respecting archive and terminal states. Existing mutation APIs remain authoritative.
 - da027955: browser assertions for project-specific next-session flow, existing appointment count and actual selected client/project.
 - New head must pass CI; these changes are not yet verified or production deployed. Next implementation priority: separate submissions workflow with real action-specific CTA and project messages/deposit/confirmation context; then client journey and remaining module-by-module workflow audit. Keep full release checklist open until demonstrated.
+
+## 2026-12-13 — submissions actions
+- c6daf023: explicit form labels repaired browser regression; Quality and security run 49048005121 succeeded.
+- 86fcd38d, 62af197a, 0cbaeaa3: submission cards expose every pending appointment, direct project chat and existing proposal form; proposal conversion now uses Warsaw timezone and elapsed duration. Existing APIs remain authoritative. Deposit handling is not yet rebuilt.
+- 0ab53d49: browser assertions for pending request ordering, selected chat and direct proposal form. New head CI required; no release gates closed.
