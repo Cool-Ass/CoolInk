@@ -67,3 +67,9 @@ PR #71 was merged as the initial groundwork. On ux/flow-complete: first real pro
 - 80c37f72: Quality and security run 49106182109 completed successfully.
 - d73b073c: client visits retain terminal sessions from archived owned projects, mark them as archived and link to archive project details. Archived active sessions remain hidden; no new mutation or aftercare action for archived sessions.
 - b108e96a: isolated browser regression covers completed archived session visibility, exact archive link and exclusion of active archived session; fixture restored. New CI and previews required; no release gates closed.
+## 2026-12-14 — connected client and studio workflows
+- Booking completion now opens the exact persisted project/session; dismissing an unfinished booking keeps the availability calendar. Existing-project continuation preselects an owned eligible tattoo. Invalid reschedule entry points no longer silently become new bookings.
+- Client project workspace exposes project conversation, next session and completed-session progress; server refresh updates an open session after a proposal response. Cancellation failures are visible and archived projects do not offer active visit mutations.
+- Aftercare opens the actual project conversation and has an honest empty state. Client conversation selection is ownership-filtered server-side.
+- Studio queue opens the exact project, messages open the selected project chat, and finance links open the relevant session settlement. CRM project details read refreshed project data.
+- Local checks: lint passed (21 existing warnings), typecheck, 122 unit files / 713 tests, production build and production dependency audit (0 vulnerabilities). Browser regression expanded for continuation, dismissal, invalid reschedule and persisted booking navigation. Exact-head CI and preview validation pending; release gates remain open.

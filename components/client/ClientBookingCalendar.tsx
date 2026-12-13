@@ -82,6 +82,7 @@ interface Props {
   promotions: Promotion[];
   events?: CalendarEvent[];
   initialStartsAt?: string;
+  initialProjectId?: string;
   mode?: "client" | "public";
   tattooStyles?: string[];
   copy?: BookingCalendarCopy;
@@ -107,6 +108,7 @@ export default function ClientBookingCalendar({
   promotions,
   events = [],
   initialStartsAt,
+  initialProjectId,
   mode = "client",
   tattooStyles,
   copy = DEFAULT_COPY,
@@ -178,11 +180,11 @@ export default function ClientBookingCalendar({
         const sourceSlot = availableSlots.find((slot) => slot.isPublic && new Date(slot.startsAt) <= match.startsAt && new Date(slot.endsAt) >= match.endsAt);
         const serviceType = isConsultationSlot(sourceSlot ?? {}) ? "consultation" : "tattoo";
         const endsAt = flash ? new Date(match.startsAt.getTime() + flash.flashDurationMinutes * 60000) : match.endsAt;
-        if (!flash || (serviceType === "tattoo" && endsAt <= match.endsAt)) setBookingRange({ startsAt: match.startsAt.toISOString(), endsAt: endsAt.toISOString(), serviceType });
+        if ((!rescheduleServiceType || serviceType === rescheduleServiceType) && (!flash || (serviceType === "tattoo" && endsAt <= match.endsAt))) setBookingRange({ startsAt: match.startsAt.toISOString(), endsAt: endsAt.toISOString(), serviceType, rescheduleAppointmentId });
       }
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [availableSlots, flash, initialStartsAt, mode, ranges, restoredOpened]);
+  }, [availableSlots, flash, initialStartsAt, mode, ranges, restoredOpened, rescheduleAppointmentId, rescheduleServiceType]);
 
   const selectedPromotions = promotions.filter((item) => overlapsDay(item, selected));
   const selectedEvents = events.filter((item) => overlapsDay(item, selected));
@@ -284,6 +286,6 @@ export default function ClientBookingCalendar({
     </div>
 
     {mode === "client" && dayDetailsOpen && <AppModal title={selected.toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" })} subtitle={ranges.length > 0 ? "Wybierz dostępny termin lub zobacz szczegóły wydarzenia." : "Szczegóły wydarzenia."} size={selectedEvents.some((item) => item.imageUrls?.length) ? "lg" : "sm"} onClose={() => setDayDetailsOpen(false)}>{bookingDetails}</AppModal>}
-    {bookingRange && <BookingRequestForm initialVoucherCode={initialVoucherCode} loyaltyReward={loyaltyReward} flash={flash} startsAt={bookingRange.startsAt} endsAt={bookingRange.endsAt} projects={projects} serviceType={bookingRange.serviceType} rescheduleAppointmentId={bookingRange.rescheduleAppointmentId} tattooStyles={tattooStyles} consents={consents} intro={formIntro} onClose={() => { setBookingRange(null); router.push("/app/portal/projects"); }} />}
+    {bookingRange && <BookingRequestForm projectId={initialProjectId} initialVoucherCode={initialVoucherCode} loyaltyReward={loyaltyReward} flash={flash} startsAt={bookingRange.startsAt} endsAt={bookingRange.endsAt} projects={projects} serviceType={bookingRange.serviceType} rescheduleAppointmentId={bookingRange.rescheduleAppointmentId} tattooStyles={tattooStyles} consents={consents} intro={formIntro} onClose={() => setBookingRange(null)} />}
   </>;
 }

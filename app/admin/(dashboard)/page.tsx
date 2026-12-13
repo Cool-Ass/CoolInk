@@ -39,7 +39,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const seen = new Set<string>();
   for (const message of messages) {
     if (seen.has(message.projectId)) continue; seen.add(message.projectId);
-    actions.push({ key: `message-${message.projectId}`, group: "messages", priority: +message.createdAt < +now - 12 * 3600_000 ? 1 : 2, title: `${message.project.client.firstName} ${message.project.client.lastName} · ${message.project.title}`, detail: message.body || "Klient wysłał załącznik.", href: `/admin/clients/${message.project.clientId}?view=messages`, cta: "Odpowiedz", receivedAt: message.createdAt, visitAt: visitContext(message.project.appointments, now) });
+    actions.push({ key: `message-${message.projectId}`, group: "messages", priority: +message.createdAt < +now - 12 * 3600_000 ? 1 : 2, title: `${message.project.client.firstName} ${message.project.client.lastName} · ${message.project.title}`, detail: message.body || "Klient wysłał załącznik.", href: `/admin/clients/${message.project.clientId}?view=messages&chat=${encodeURIComponent(message.projectId)}`, cta: "Odpowiedz", receivedAt: message.createdAt, visitAt: visitContext(message.project.appointments, now) });
   }
   seen.clear();
   for (const message of direct) {

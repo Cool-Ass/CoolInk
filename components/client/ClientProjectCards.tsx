@@ -24,6 +24,7 @@ type Appointment = {
   startsAt: string;
   endsAt: string;
   status: string;
+  serviceType?: string | null;
   price: number | null;
   depositStatus: string;
   depositAmount: number | null;
@@ -93,6 +94,7 @@ export default function ClientProjectCards({
   } | null>(() => { const project = projects.find((p) => p.appointments.some((a) => a.id === initialAppointmentId)); const item = project?.appointments.find((a) => a.id === initialAppointmentId); return project && item ? { item, title: project.title } : null; });
   const [cancelProject, setCancelProject] = useState<Project | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState("");
   const [deleteProject, setDeleteProject] = useState<Project | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
@@ -104,6 +106,19 @@ export default function ClientProjectCards({
   const [savingDetails, setSavingDetails] = useState(false);
   const [detailsError, setDetailsError] = useState("");
   const inspirationInput = useRef<HTMLInputElement>(null);
+  // A server refresh must update an open session after accepting a proposal.
+  const [previousProjects, setPreviousProjects] = useState(projects);
+  if (projects !== previousProjects) {
+    setPreviousProjects(projects);
+    setVisibleProjects(projects);
+    setSelected(current => projects.find(project => project.id === current?.id) ?? null);
+    setAppointment(current => {
+      if (!current) return null;
+      const project = projects.find(project => project.appointments.some(visit => visit.id === current.item.id));
+      const item = project?.appointments.find(visit => visit.id === current.item.id);
+      return project && item ? { item, title: project.title } : null;
+    });
+  }
   function markAppointmentCancelled(appointmentId: string, projectStatus: string) {
     const update = (project: Project) => ({
       ...project,
@@ -120,14 +135,14 @@ export default function ClientProjectCards({
   }
   async function cancelSelectedProject() {
     if (!cancelProject) return;
-    setCancelling(true);
+    setCancelling(true); setCancelError("");
     try {
       const response = await fetch(`/api/client/projects/${cancelProject.id}/cancel`, { method: "POST" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Nie udało się anulować projektu.");
       setVisibleProjects((items) => items.map((item) => item.id === cancelProject.id ? { ...item, status: "cancelled", appointments: item.appointments.map((session) => ["requested", "proposed", "confirmed"].includes(session.status) ? { ...session, status: "cancelled" } : session) } : item));
       setSelected(null); setCancelProject(null);
-    } catch { /* the existing project remains visible if the request fails */ } finally { setCancelling(false); }
+    } catch (error) { setCancelProject(null); setCancelError(error instanceof Error ? error.message : "Nie udało się anulować projektu. Spróbuj ponownie."); } finally { setCancelling(false); }
   }
   async function deleteSelectedProject() {
     if (!deleteProject) return;
@@ -168,7 +183,7 @@ export default function ClientProjectCards({
     }
   }
   function openProject(project: Project) {
-    setSelected(project);
+    setSelected(project); setCancelError("");
     setDetails({ title: project.title, description: project.description });
     setEditingDetails(false); setDetailsError(""); setUploadError("");
   }
@@ -240,6 +255,12 @@ export default function ClientProjectCards({
           onClose={() => setSelected(null)}
         >
           <div className="space-y-4">
+            <div className="flex flex-wrap gap-2" aria-label="Działania projektu">
+              <Link className="studio-secondary-link" href={`/app/portal/messages?project=${encodeURIComponent(selected.id)}`}>Rozmowa o projekcie</Link>
+              {!archivedView && selected.kind === "tattoo" && !["completed", "cancelled"].includes(selected.status) && <Link className="studio-primary-link" href={`/app/portal/calendar?project=${encodeURIComponent(selected.id)}`}>Umów kolejną sesję</Link>}
+            </div>
+            {selected.kind === "tattoo" && <p className="text-sm text-ink-grey" aria-label="Postęp sesji">Ukończone sesje: {selected.appointments.filter(visit => visit.status === "completed" && (!visit.serviceType || visit.serviceType === "tattoo")).length}{selected.estimatedSessionsMin ? ` / ${selected.estimatedSessionsMin}${selected.estimatedSessionsMax && selected.estimatedSessionsMax !== selected.estimatedSessionsMin ? `–${selected.estimatedSessionsMax}` : ""}` : ""}</p>}
+            {cancelError && <p role="alert" className="text-sm text-red-300">{cancelError}</p>}
             <section>
               <div className="flex items-center justify-between gap-3"><p className="text-[10px] tracking-widest text-ink-gold">SZCZEGÓŁY PROJEKTU</p><button type="button" onClick={() => setEditingDetails((value) => !value)} className="inline-flex items-center gap-1.5 text-[10px] text-ink-grey hover:text-ink-gold"><Pencil className="h-3 w-3" />{editingDetails ? "ZAMKNIJ EDYCJĘ" : "EDYTUJ"}</button></div>
               <div className="mt-2">
@@ -283,7 +304,7 @@ export default function ClientProjectCards({
               </div>
               {uploadError && <p role="alert" className="mt-2 text-xs text-red-300">{uploadError}</p>}
             </section>
-            {selected.status !== "cancelled" && <div className="border-t border-ink-white/10 pt-5"><AppButton type="button" variant="destructive" onClick={() => setCancelProject(selected)}>ANULUJ PROJEKT</AppButton></div>}
+            {!archivedView && !["cancelled", "completed"].includes(selected.status) && <div className="border-t border-ink-white/10 pt-5"><AppButton type="button" variant="destructive" onClick={() => setCancelProject(selected)}>ANULUJ PROJEKT</AppButton></div>}
           </div>
         </AppModal>
       )}
@@ -291,6 +312,7 @@ export default function ClientProjectCards({
       {deleteProject && <ConfirmModal message={archivedView ? `Przywrócić projekt „${deleteProject.title}”?` : `Przenieść projekt „${deleteProject.title}” do archiwum? Wizyty, rozliczenia, rozmowa i inspiracje pozostaną zachowane.`} onConfirm={() => { void deleteSelectedProject(); }} onCancel={() => { if (!deleting) setDeleteProject(null); }} pending={deleting} pendingLabel="ZAPISYWANIE…" />}
       {appointment && (
         <ClientAppointmentModal
+          archived={archivedView}
           appointment={appointment.item}
           projectTitle={appointment.title}
           projectKind={visibleProjects.find(project => project.appointments.some(visit => visit.id === appointment.item.id))?.kind ?? "consultation"}

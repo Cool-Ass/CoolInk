@@ -220,6 +220,10 @@ test("client login, own project navigation and logout", async ({ page }) => {
   await page.goto("/app/portal/projects");
   await expect(page.getByText(projectTitle, { exact: true }).first()).toBeVisible();
   await page.goto(`/app/portal/projects?project=${project.id}`);
+  await expect(page.getByRole("link", { name: "Umów kolejną sesję", exact: true })).toHaveAttribute("href", `/app/portal/calendar?project=${project.id}`);
+  await page.getByRole("link", { name: "Rozmowa o projekcie", exact: true }).click();
+  await expect(page.getByRole("heading", { name: projectTitle, exact: true })).toBeVisible();
+  await page.goto(`/app/portal/projects?project=${project.id}`);
   // Measure authenticated chat reads without persisting bodies, IDs or sessions.
   // This is an isolated CI baseline, not a claim about production latency.
   const chatLatency = await page.evaluate(async (projectId) => {
@@ -256,6 +260,16 @@ test("client login, own project navigation and logout", async ({ page }) => {
   await expect(page.getByText("NIEDOSTĘPNY", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("private-browser-note", { exact: false })).toHaveCount(0);
   await verifyCalendarPresentation(page);
+  // Continuing a tattoo preselects the owned project. Dismissing keeps the calendar.
+  await page.goto(`/app/portal/calendar?project=${project.id}&booking=${encodeURIComponent(slot.startsAt.toISOString())}`);
+  await expect(page.getByRole("dialog").getByRole("combobox").first()).toHaveValue(project.id);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/app\/portal\/calendar/);
+  expect(await prisma.appointment.count({ where: { projectId: project.id } })).toBe(2);
+  await page.goto("/app/portal/calendar?reschedule=missing-appointment");
+  await expect(page.getByRole("status")).toContainText("nie można teraz przełożyć");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   // Exercise the reservation steps through the actual responsive UI.
   await page.goto(`/app/portal/calendar?booking=${encodeURIComponent(slot.startsAt.toISOString())}`);
   const bookingDialog = page.getByRole("dialog").last();
@@ -273,7 +287,9 @@ test("client login, own project navigation and logout", async ({ page }) => {
   const booked = await bookedResponse;
   const booking = await booked.json().catch(() => ({ errorCode: "BOOKING_NON_JSON_RESPONSE" }));
   expect(booked.status(), booking.errorCode || "BOOKING_HTTP_STATUS").toBe(201);
-  await page.goto(`/app/portal/projects?project=${booking.projectId}&appointment=${booking.appointment.id}`);
+  await page.getByRole("button", { name: "PRZEJDŹ DO PROJEKTÓW", exact: true }).click();
+  await expect(page).toHaveURL(`http://127.0.0.1:3120/app/portal/projects?project=${booking.projectId}&appointment=${booking.appointment.id}`);
+  await expect(page.getByRole("dialog", { name: "Szczegóły wizyty", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "ANULUJ TĘ WIZYTĘ", exact: true }).click();
   await page.getByRole("dialog", { name: "Potwierdź akcję", exact: true }).getByRole("button", { name: "Potwierdź", exact: true }).click();
   await expect.poll(async () => (await prisma.appointment.findUniqueOrThrow({ where: { id: booking.appointment.id } })).status).toBe("cancelled");

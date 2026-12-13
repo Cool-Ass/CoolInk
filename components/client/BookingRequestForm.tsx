@@ -56,6 +56,7 @@ export default function BookingRequestForm({
   const [completionWarning, setCompletionWarning] = useState("");
   const [done, setDone] = useState(false);
   const [createdProjectId, setCreatedProjectId] = useState<string | null>(null);
+  const [createdAppointmentId, setCreatedAppointmentId] = useState<string | null>(null);
   const [projectId, setProjectId] = useState(initialProjectId ?? "");
   const [inspirations, setInspirations] = useState<File[]>([]);
   const [consentAnswers, setConsentAnswers] = useState<Record<string, DocumentAnswers>>(() => Object.fromEntries(consents.map((item) => [item.id, item.answers ?? {}])));
@@ -150,6 +151,7 @@ export default function BookingRequestForm({
         catch { setCompletionWarning("Wizyta została zgłoszona, ale zdjęcie vouchera nie dotarło. Prześlij je w rozmowie ze studiem — nie twórz drugiej wizyty."); }
       }
       setCreatedProjectId(nextProjectId);
+      setCreatedAppointmentId(result.appointment?.id ?? null);
       setDone(true);
       router.refresh();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Nie udało się wysłać prośby."); }
@@ -164,14 +166,24 @@ export default function BookingRequestForm({
       const response = await fetch(`/api/client/appointments/${rescheduleAppointmentId}/reschedule`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ startsAt, endsAt, note: data.notes }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Nie udało się przełożyć wizyty.");
+      setCreatedProjectId(result.appointment?.projectId ?? null);
+      setCreatedAppointmentId(result.appointment?.id ?? rescheduleAppointmentId);
       setDone(true);
       router.refresh();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Nie udało się przełożyć wizyty."); }
     finally { setSaving(false); }
   }
 
+  function openBookedVisit() {
+    const query = new URLSearchParams();
+    if (createdProjectId) query.set("project", createdProjectId);
+    if (createdAppointmentId) query.set("appointment", createdAppointmentId);
+    onClose();
+    router.push(`/app/portal/projects?${query}`);
+  }
+
   if (rescheduleAppointmentId) return <AppModal title="Przełóż wizytę" subtitle="Studio potwierdzi wybrany przez Ciebie nowy termin." size="md" onClose={closeForm}>
-    {done ? <div className="py-7 text-center"><p className="text-sm tracking-[.14em] text-ink-gold">PROŚBA WYSŁANA</p><h2 className="mt-3 font-display text-3xl">Nowy termin czeka na potwierdzenie.</h2><p className="mt-3 text-sm leading-relaxed text-ink-grey">Poprzedni termin został zastąpiony nową prośbą. Studio otrzymało powiadomienie.</p><AppButton className="mt-6" onClick={() => { onClose(); router.push(`/app/portal/projects?project=${createdProjectId || ""}`); }}>WRÓĆ DO PROJEKTÓW</AppButton></div> : <div className="space-y-5"><section className="border border-emerald-500/35 bg-emerald-500/5 p-4"><p className="text-xs tracking-[.14em] text-emerald-300">NOWY TERMIN</p><p className="mt-2 font-display text-2xl">{range}</p></section><label className="block text-sm text-ink-grey">WIADOMOŚĆ DLA STUDIA (OPCJONALNIE)<textarea value={data.notes} onChange={(event) => setData({ ...data, notes: event.target.value })} maxLength={1000} rows={3} className="mt-2 w-full border border-ink-white/20 bg-ink-black px-3 py-3 text-sm text-ink-white" placeholder="Np. krótka informacja, dlaczego zmieniasz termin" /></label>{error && <p role="alert" className="border border-red-400/40 bg-red-400/10 p-3 text-sm text-red-300">{error}</p>}<div className="flex justify-end gap-3"><AppButton type="button" variant="ghost" onClick={closeForm} disabled={saving}>WRÓĆ</AppButton><AppButton type="button" onClick={() => void confirmReschedule()} disabled={saving}>{saving ? "ZAPISYWANIE…" : "POTWIERDŹ NOWY TERMIN"}</AppButton></div></div>}
+    {done ? <div className="py-7 text-center"><p className="text-sm tracking-[.14em] text-ink-gold">PROŚBA WYSŁANA</p><h2 className="mt-3 font-display text-3xl">Nowy termin czeka na potwierdzenie.</h2><p className="mt-3 text-sm leading-relaxed text-ink-grey">Poprzedni termin został zastąpiony nową prośbą. Studio otrzymało powiadomienie.</p><AppButton className="mt-6" onClick={openBookedVisit}>WRÓĆ DO PROJEKTÓW</AppButton></div> : <div className="space-y-5"><section className="border border-emerald-500/35 bg-emerald-500/5 p-4"><p className="text-xs tracking-[.14em] text-emerald-300">NOWY TERMIN</p><p className="mt-2 font-display text-2xl">{range}</p></section><label className="block text-sm text-ink-grey">WIADOMOŚĆ DLA STUDIA (OPCJONALNIE)<textarea value={data.notes} onChange={(event) => setData({ ...data, notes: event.target.value })} maxLength={1000} rows={3} className="mt-2 w-full border border-ink-white/20 bg-ink-black px-3 py-3 text-sm text-ink-white" placeholder="Np. krótka informacja, dlaczego zmieniasz termin" /></label>{error && <p role="alert" className="border border-red-400/40 bg-red-400/10 p-3 text-sm text-red-300">{error}</p>}<div className="flex justify-end gap-3"><AppButton type="button" variant="ghost" onClick={closeForm} disabled={saving}>WRÓĆ</AppButton><AppButton type="button" onClick={() => void confirmReschedule()} disabled={saving}>{saving ? "ZAPISYWANIE…" : "POTWIERDŹ NOWY TERMIN"}</AppButton></div></div>}
   </AppModal>;
 
   const uploadBox = <div className="border border-ink-white/10 p-4">
@@ -183,7 +195,7 @@ export default function BookingRequestForm({
   </div>;
 
   return <AppModal title={consultation ? "Umów konsultację" : "Umów wizytę"} subtitle={consultation ? "Krótka rozmowa przed podjęciem decyzji o projekcie." : "Studio najpierw sprawdzi szczegóły i potwierdzi termin."} size="lg" onClose={closeForm}>
-    {done ? <div className="py-7 text-center"><p className="text-sm tracking-[.16em] text-ink-gold">{consultation ? "KONSULTACJA ZGŁOSZONA" : "PROŚBA O WIZYTĘ WYSŁANA"}</p><h2 className="mt-3 font-display text-3xl">Dziękujemy.</h2><p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-ink-grey">{consultation ? "Studio potwierdzi termin konsultacji. Wszystkie informacje znajdziesz w swoim koncie." : "Studio odpowie po sprawdzeniu szczegółów oraz terminu."}</p>{completionWarning && <p role="alert" className="mx-auto mt-4 max-w-md border border-amber-400/40 bg-amber-400/10 p-3 text-left text-sm text-amber-200">{completionWarning}</p>}{createdProjectId && (inspirations.length === 0 || completionWarning) && <div className="mx-auto mt-5 max-w-md text-left"><p className="text-sm text-ink-grey">Zdjęcia możesz uzupełnić później:</p><InspirationUpload projectId={createdProjectId} /></div>}<AppButton className="mt-6" onClick={closeForm}>PRZEJDŹ DO PROJEKTÓW</AppButton></div> : <form onSubmit={submit} className="space-y-5">
+    {done ? <div className="py-7 text-center"><p className="text-sm tracking-[.16em] text-ink-gold">{consultation ? "KONSULTACJA ZGŁOSZONA" : "PROŚBA O WIZYTĘ WYSŁANA"}</p><h2 className="mt-3 font-display text-3xl">Dziękujemy.</h2><p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-ink-grey">{consultation ? "Studio potwierdzi termin konsultacji. Wszystkie informacje znajdziesz w swoim koncie." : "Studio odpowie po sprawdzeniu szczegółów oraz terminu."}</p>{completionWarning && <p role="alert" className="mx-auto mt-4 max-w-md border border-amber-400/40 bg-amber-400/10 p-3 text-left text-sm text-amber-200">{completionWarning}</p>}{createdProjectId && (inspirations.length === 0 || completionWarning) && <div className="mx-auto mt-5 max-w-md text-left"><p className="text-sm text-ink-grey">Zdjęcia możesz uzupełnić później:</p><InspirationUpload projectId={createdProjectId} /></div>}<AppButton className="mt-6" onClick={openBookedVisit}>PRZEJDŹ DO PROJEKTÓW</AppButton></div> : <form onSubmit={submit} className="space-y-5">
       <details hidden={Boolean(flash) || step !== 1} className="text-xs text-ink-grey"><summary className="cursor-pointer">Szkic formularza</summary><div className="mt-3 flex flex-wrap gap-4"><button type="button" disabled={draftBusy || saving} onClick={() => void draftAction("save")}>Zapisz szkic</button><button type="button" disabled={draftBusy || saving} onClick={() => void draftAction("load")}>Wczytaj szkic</button><button type="button" disabled={draftBusy || saving} onClick={() => void draftAction("delete")}>Usuń zapisany szkic</button></div></details>
       {draftMessage && <p role="status" className="text-xs text-ink-gold">{draftMessage}</p>}
       {flash && <section aria-label="Wybrany wzór Flash" className="studio-panel border-ink-gold/40"><h2 className="font-semibold">Flash · {flash.title}</h2><p className="mt-2 text-sm">{flash.flashSize} · {flash.flashPrice} zł · {flash.flashDurationMinutes} min{flash.flashDepositAmount ? ` · zadatek ${flash.flashDepositAmount} zł` : ""}</p><p className="mt-1 text-xs text-ink-grey">Warunki wzoru są ustalone przez studio. Dodatkowe ustalenia wpisz w informacjach.</p></section>}

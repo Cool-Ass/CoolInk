@@ -7,8 +7,8 @@ import EmptyState from "@/components/ui/EmptyState";
 type Message = { id: string; author: string; body: string; createdAt: string; readAt: string | null; attachment: { id: string; caption: string | null; url: string } | null };
 type Conversation = { id: string; title: string; kind: string; projectId?: string; apiPath?: string; messages: Message[] };
 
-export default function ClientConversationInbox({ conversations }: { conversations: Conversation[] }) {
-  const [selectedId, setSelectedId] = useState(conversations[0]?.id ?? "");
+export default function ClientConversationInbox({ conversations, initialProjectId }: { conversations: Conversation[]; initialProjectId?: string }) {
+  const [selectedId, setSelectedId] = useState(() => conversations.find(item => item.projectId === initialProjectId)?.id ?? conversations[0]?.id ?? "");
   const selected = conversations.find((item) => item.id === selectedId) ?? conversations[0];
   if (!selected) return <EmptyState title="Nie masz jeszcze rozmów" description="Rozmowa pojawi się po utworzeniu projektu albo po pierwszej wiadomości od studia." />;
 
