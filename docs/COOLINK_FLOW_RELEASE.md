@@ -52,3 +52,8 @@ PR #71 was merged as the initial groundwork. On ux/flow-complete: first real pro
 - f5989b8f: Quality and security run 49068812349 and both Vercel previews succeeded.
 - 67bf8219: client payments now lists persisted paid session deposits separately from settlements, explicitly warns against double counting, and links archived sessions correctly in both histories. Client ownership filter retained; no mutation or inferred payment state. Unassigned legacy project deposits still require review.
 - 24a748b8: isolated browser assertions for paid versus awaiting amounts and archive navigation; new CI required. No release gates closed.
+
+## 2026-12-13 — pending next-session visibility
+- 589770b9 and 33a3bac3: legacy deposit display and regression tests; both Vercel previews for 33a3bac3 succeeded. Full CI not independently confirmed in this run.
+- c9db2605: submissions include pending requested/proposed appointments of nonterminal, nonarchived projects even when the project is already in progress or awaiting another session. Existing stage labels and mutation APIs retained.
+- 129fe732: browser regression verifies two pending requests remain visible under W realizacji and opening the inbox does not change project status. Full CI required; no release gates closed.
