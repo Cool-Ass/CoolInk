@@ -42,3 +42,8 @@ PR #71 was merged as the initial groundwork. On ux/flow-complete: first real pro
 - c6daf023: explicit form labels repaired browser regression; Quality and security run 49048005121 succeeded.
 - 86fcd38d, 62af197a, 0cbaeaa3: submission cards expose every pending appointment, direct project chat and existing proposal form; proposal conversion now uses Warsaw timezone and elapsed duration. Existing APIs remain authoritative. Deposit handling is not yet rebuilt.
 - 0ab53d49: browser assertions for pending request ordering, selected chat and direct proposal form. New head CI required; no release gates closed.
+
+## 2026-12-13 — submission deposit entry point
+- c1656427: both Vercel previews and Quality and security run 49053396088 passed.
+- faf3a2c0, 1befd6f4, f0eb16ed, 31cb0458: finance-authorized submission cards show individual awaiting deposits and open the existing appointment settlement workspace directly. No payment mutation or new API; existing legacy assignment and finance authorization remain authoritative.
+- 7a5093e8: isolated browser fixture verifies exact appointment link, selected settlement tab and unchanged payment status after opening. New CI pending; no checklist gates closed. Next: review legacy deposit visibility and client journey.
