@@ -169,6 +169,16 @@ test("client login, own project navigation and logout", async ({ page }) => {
   await expect(paidDeposits.getByRole("link", { name: "Szczegóły sesji" })).toHaveAttribute("href", `/app/portal/projects?project=${project.id}&appointment=${sibling.id}`);
   await expect(paidDeposits.getByText(/500,00/)).toBeVisible();
   await expect(paidDeposits.getByText(/300,00/)).toHaveCount(0);
+  await prisma.tattooProject.update({ where: { id: project.id }, data: { depositStatus: "paid", depositAmount: 500 } });
+  await page.reload();
+  const legacy = page.getByRole("region", { name: "Zadatki bez przypisanej sesji" });
+  await expect(legacy.getByText(/Potwierdzony zapis projektu/)).toBeVisible();
+  await expect(legacy.getByRole("region", { name: "Zadatek BLIK na telefon" })).toHaveCount(0);
+  await prisma.tattooProject.update({ where: { id: project.id }, data: { depositAssignedAppointmentId: sibling.id } });
+  await page.reload();
+  await expect(legacy).toHaveCount(0);
+  await expect(paidDeposits.getByText(/500,00/)).toHaveCount(1);
+  await prisma.tattooProject.update({ where: { id: project.id }, data: { depositAssignedAppointmentId: null, depositStatus: "not_required", depositAmount: null } });
   await prisma.tattooProject.update({ where: { id: project.id }, data: { clientArchivedAt: new Date() } });
   await page.reload();
   await expect(blik).toHaveCount(0);
