@@ -47,3 +47,8 @@ PR #71 was merged as the initial groundwork. On ux/flow-complete: first real pro
 - c1656427: both Vercel previews and Quality and security run 49053396088 passed.
 - faf3a2c0, 1befd6f4, f0eb16ed, 31cb0458: finance-authorized submission cards show individual awaiting deposits and open the existing appointment settlement workspace directly. No payment mutation or new API; existing legacy assignment and finance authorization remain authoritative.
 - 7a5093e8: isolated browser fixture verifies exact appointment link, selected settlement tab and unchanged payment status after opening. New CI pending; no checklist gates closed. Next: review legacy deposit visibility and client journey.
+
+## 2026-12-13 — client payment history
+- f5989b8f: Quality and security run 49068812349 and both Vercel previews succeeded.
+- 67bf8219: client payments now lists persisted paid session deposits separately from settlements, explicitly warns against double counting, and links archived sessions correctly in both histories. Client ownership filter retained; no mutation or inferred payment state. Unassigned legacy project deposits still require review.
+- 24a748b8: isolated browser assertions for paid versus awaiting amounts and archive navigation; new CI required. No release gates closed.
