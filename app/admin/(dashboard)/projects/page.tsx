@@ -19,21 +19,21 @@ export default async function FlowProjectsPage({ searchParams }: { searchParams:
   const records = await prisma.tattooProject.findMany({
     where: {
       ...(history ? { OR: [{ status: { in: ["completed", "cancelled"] } }, { clientArchivedAt: { not: null } }] } : { clientArchivedAt: null, status: { notIn: ["completed", "cancelled"] } }),
-      ...(inbox ? { status: { in: ["inquiry", "reviewing", "awaiting_client", "date_proposed", "awaiting_confirmation", "awaiting_deposit", "accepted"] } } : {}),
+      ...(inbox ? { OR: [{ status: { in: ["inquiry", "reviewing", "awaiting_client", "date_proposed", "awaiting_confirmation", "awaiting_deposit", "accepted"] } }, { appointments: { some: { status: { in: ["requested", "proposed"] } } } }] } : {}),
       ...(q ? { AND: [{ OR: [{ title: { contains: q, mode: "insensitive" as const } }, { client: { firstName: { contains: q, mode: "insensitive" as const } } }, { client: { lastName: { contains: q, mode: "insensitive" as const } } }] }] } : {}),
     },
     select: { id: true, clientId: true, title: true, status: true, kind: true, nextAction: true, nextActionDueAt: true, clientArchivedAt: true, estimatedSessionsMin: true, estimatedSessionsMax: true, client: { select: { firstName: true, lastName: true } }, appointments: { select: { id: true, startsAt: true, endsAt: true, status: true, depositStatus: true, depositAmount: true, serviceType: true }, orderBy: { startsAt: "asc" } } },
     orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
   });
   const now = new Date();
-  const columns = history ? FLOW_STAGES : FLOW_STAGES.filter(stage => stage.id !== "finished" && (!inbox || ["inbox", "waiting", "unknown"].includes(stage.id)));
+  const columns = history ? FLOW_STAGES : FLOW_STAGES.filter(stage => stage.id !== "finished");
   return <div className="studio-page">
     <header className="flex flex-wrap items-end justify-between gap-4"><div><p className="studio-eyebrow">COOLINK FLOW · OPERACJE</p><h1 className="studio-page-title">{inbox ? "Zgłoszenia" : history ? "Historia projektów" : "Projekty"}</h1><p className="studio-page-description">Od pomysłu do ostatniej sesji. Otwórz kartę, aby obsłużyć projekt w istniejącym systemie.</p></div><Link href="/admin/clients" className="studio-primary-link">Klienci i nowe projekty</Link></header>
     <div className="studio-panel flex flex-wrap items-center justify-between gap-3"><nav aria-label="Widok projektów" className="flex flex-wrap gap-2">{[["", "Aktywne"], ["requests", "Zgłoszenia"], ["history", "Historia"]].map(([value, label]) => <Link key={label} aria-current={(query.view || "") === value ? "page" : undefined} className={ (query.view || "") === value ? "studio-primary-link" : "studio-secondary-link"} href={`/admin/projects?${new URLSearchParams({ ...(value ? { view: value } : {}), ...(q ? { q } : {}) })}`}>{label}</Link>)}</nav><form className="flex min-w-0 flex-wrap gap-2" action="/admin/projects">{query.view && <input type="hidden" name="view" value={query.view} />}<input className="studio-input !w-auto max-w-full" name="q" aria-label="Szukaj projektu lub klienta" placeholder="Szukaj projektu lub klienta" defaultValue={q} /><button className="studio-secondary-link" type="submit">Szukaj</button></form></div>
     <p className="text-sm text-ink-grey">{records.length} projektów w tym widoku</p>
     <div className="flow-board" aria-label="Etapy projektów">{columns.map(stage => {
       const items = records.filter(project => flowStage(project.status) === stage.id);
-      if ((stage.id === "unknown" || history) && !items.length) return null;
+      if ((stage.id === "unknown" || history || (inbox && !["inbox", "waiting"].includes(stage.id))) && !items.length) return null;
       return <section key={stage.id} className="flow-board-column" aria-label={stage.label}><h2 className="flex items-center justify-between gap-2 font-semibold">{stage.label}<span className="text-sm text-ink-grey">{items.length}</span></h2>{items.map(project => {
         const next = project.appointments.find(visit => visit.endsAt >= now && ["requested", "proposed", "confirmed"].includes(visit.status));
         const pending = project.appointments.filter(visit => ["requested", "proposed"].includes(visit.status));
