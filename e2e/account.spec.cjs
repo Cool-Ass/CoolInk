@@ -165,6 +165,15 @@ test("client login, own project navigation and logout", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Płatności", exact: true })).toBeVisible();
   await expect(blik.getByText(`Zadatek ${depositVisit.id}`, { exact: true })).toBeVisible();
   await expect(blik.getByText(`Zadatek ${sibling.id}`, { exact: true })).toHaveCount(0);
+  const paidDeposits = page.getByRole("region", { name: "Potwierdzone zadatki", exact: true });
+  await expect(paidDeposits.getByRole("link", { name: "Szczegóły sesji" })).toHaveAttribute("href", `/app/portal/projects?project=${project.id}&appointment=${sibling.id}`);
+  await expect(paidDeposits.getByText(/500,00/)).toBeVisible();
+  await expect(paidDeposits.getByText(/300,00/)).toHaveCount(0);
+  await prisma.tattooProject.update({ where: { id: project.id }, data: { clientArchivedAt: new Date() } });
+  await page.reload();
+  await expect(blik).toHaveCount(0);
+  await expect(paidDeposits.getByRole("link", { name: "Szczegóły sesji" })).toHaveAttribute("href", `/app/portal/projects?project=${project.id}&appointment=${sibling.id}&archive=1`);
+  await prisma.tattooProject.update({ where: { id: project.id }, data: { clientArchivedAt: null } });
   await page.goto("/app/portal/visits");
   await expect(page.getByRole("heading", { name: "Moje wizyty", exact: true })).toBeVisible();
   await expect(page.locator("article").filter({ hasText: projectTitle })).toHaveCount(2);
