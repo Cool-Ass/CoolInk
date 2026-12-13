@@ -679,6 +679,15 @@ test("admin login, client card rendering and logout", async ({ page }) => {
     const board = page.getByRole("region", { name: "Ustalanie szczegółów", exact: true });
     const projectLink = board.getByRole("link").filter({ hasText: "Browser queue dates" });
     await expect(projectLink).toHaveCount(1);
+    const requestActions = board.getByRole("link", { name: /Rozpatrz prośbę/ });
+    await expect(requestActions).toHaveCount(2);
+    await expect(requestActions.first()).toHaveAttribute("href", `/admin/calendar?appointment=${queueVisits[1].id}`);
+    await board.getByRole("link", { name: "Napisz do klienta", exact: true }).click();
+    await expect(page.getByLabel("WYBIERZ CZAT")).toHaveValue(queueProject.id);
+    await page.goto("/admin/projects?view=requests&q=Browser+queue+dates");
+    await board.getByRole("link", { name: "Zaproponuj termin", exact: true }).click();
+    await expect(page.getByRole("dialog").getByRole("button", { name: "WYŚLIJ PROPOZYCJĘ", exact: true })).toBeVisible();
+    await page.goto("/admin/projects?view=requests&q=Browser+queue+dates");
     await projectLink.click();
     const projectDrawer = page.getByRole("dialog", { name: "Browser queue dates", exact: true });
     await expect(projectDrawer).toBeVisible();
