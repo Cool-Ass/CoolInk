@@ -62,3 +62,8 @@ PR #71 was merged as the initial groundwork. On ux/flow-complete: first real pro
 - 9f3a89e6: Quality and security completed successfully.
 - 84982e35: client start lists all active upcoming sessions chronologically, with individual project/session links and actual status. Reuses existing ownership, archive, expiry and date predicates; no mutation or new API.
 - eb3a9dc7: browser fixture checks both upcoming session links, order and confirmed status. Full CI on new head required; no release gates closed.
+
+## 2026-12-13 — archived visit history
+- 80c37f72: Quality and security run 49106182109 completed successfully.
+- d73b073c: client visits retain terminal sessions from archived owned projects, mark them as archived and link to archive project details. Archived active sessions remain hidden; no new mutation or aftercare action for archived sessions.
+- b108e96a: isolated browser regression covers completed archived session visibility, exact archive link and exclusion of active archived session; fixture restored. New CI and previews required; no release gates closed.
