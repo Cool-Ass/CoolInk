@@ -675,6 +675,15 @@ test("admin login, client card rendering and logout", async ({ page }) => {
     const dates = [10, 5].map(days => new Date(Date.now() + days * 86400000));
     const queueVisits = [];
     for (const startsAt of dates) queueVisits.push(await prisma.appointment.create({ data: { projectId: queueProject.id, startsAt, endsAt: new Date(+startsAt + 3600000), status: "requested" } }));
+    await prisma.appointment.update({ where: { id: queueVisits[0].id }, data: { depositStatus: "awaiting", depositAmount: 300 } });
+    await page.goto("/admin/projects?view=requests&q=Browser+queue+dates");
+    const depositLink = page.getByRole("link", { name: /Zadatek do sprawdzenia · 300 zł/ });
+    await expect(depositLink).toHaveAttribute("href", `/admin/calendar?appointment=${queueVisits[0].id}&action=settlement`);
+    await depositLink.click();
+    await expect(page.getByRole("dialog").getByRole("button", { name: "Zakończ / rozlicz", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Escape");
+    expect((await prisma.appointment.findUniqueOrThrow({ where: { id: queueVisits[0].id } })).depositStatus).toBe("awaiting");
+    await prisma.appointment.update({ where: { id: queueVisits[0].id }, data: { depositStatus: "not_required", depositAmount: null } });
     await page.goto("/admin/projects?view=requests&q=Browser+queue+dates");
     const board = page.getByRole("region", { name: "Ustalanie szczegółów", exact: true });
     const projectLink = board.getByRole("link").filter({ hasText: "Browser queue dates" });
