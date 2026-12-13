@@ -695,6 +695,12 @@ test("admin login, client card rendering and logout", async ({ page }) => {
     const queueVisits = [];
     for (const startsAt of dates) queueVisits.push(await prisma.appointment.create({ data: { projectId: queueProject.id, startsAt, endsAt: new Date(+startsAt + 3600000), status: "requested" } }));
     await prisma.appointment.update({ where: { id: queueVisits[0].id }, data: { depositStatus: "awaiting", depositAmount: 300 } });
+    await prisma.tattooProject.update({ where: { id: queueProject.id }, data: { status: "awaiting_next_session" } });
+    await page.goto("/admin/projects?view=requests&q=Browser+queue+dates");
+    const activeRequests = page.getByRole("region", { name: "W realizacji", exact: true });
+    await expect(activeRequests.getByRole("link", { name: /Rozpatrz prośbę/ })).toHaveCount(2);
+    expect((await prisma.tattooProject.findUniqueOrThrow({ where: { id: queueProject.id } })).status).toBe("awaiting_next_session");
+    await prisma.tattooProject.update({ where: { id: queueProject.id }, data: { status: "awaiting_confirmation" } });
     await page.goto("/admin/projects?view=requests&q=Browser+queue+dates");
     const depositLink = page.getByRole("link", { name: /Zadatek do sprawdzenia · 300 zł/ });
     await expect(depositLink).toHaveAttribute("href", `/admin/calendar?appointment=${queueVisits[0].id}&action=settlement`);
