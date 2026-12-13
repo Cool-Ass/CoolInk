@@ -193,6 +193,17 @@ test("client login, own project navigation and logout", async ({ page }) => {
   await page.goto("/app/portal/visits");
   await expect(page.getByRole("heading", { name: "Moje wizyty", exact: true })).toBeVisible();
   await expect(page.locator("article").filter({ hasText: projectTitle })).toHaveCount(2);
+  await prisma.appointment.update({ where: { id: sibling.id }, data: { status: "completed" } });
+  await prisma.tattooProject.update({ where: { id: project.id }, data: { clientArchivedAt: new Date() } });
+  await page.reload();
+  const archivedVisit = page.locator("article").filter({ hasText: projectTitle });
+  await expect(archivedVisit).toHaveCount(1);
+  await expect(archivedVisit.getByText("Archiwum projektu")).toBeVisible();
+  await expect(archivedVisit.getByRole("link", { name: "Szczegóły wizyty" })).toHaveAttribute("href", `/app/portal/projects?project=${project.id}&appointment=${sibling.id}&archive=1`);
+  await prisma.tattooProject.update({ where: { id: project.id }, data: { clientArchivedAt: null } });
+  await prisma.appointment.update({ where: { id: sibling.id }, data: { status: "confirmed" } });
+  await page.reload();
+
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await page.goto("/app/portal/benefits");
   await expect(page.getByRole("heading", { name: "Moje korzyści", exact: true })).toBeVisible();
