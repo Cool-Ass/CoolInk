@@ -57,3 +57,8 @@ PR #71 was merged as the initial groundwork. On ux/flow-complete: first real pro
 - 589770b9 and 33a3bac3: legacy deposit display and regression tests; both Vercel previews for 33a3bac3 succeeded. Full CI not independently confirmed in this run.
 - c9db2605: submissions include pending requested/proposed appointments of nonterminal, nonarchived projects even when the project is already in progress or awaiting another session. Existing stage labels and mutation APIs retained.
 - 129fe732: browser regression verifies two pending requests remain visible under W realizacji and opening the inbox does not change project status. Full CI required; no release gates closed.
+
+## 2026-12-13 — client start upcoming sessions
+- 9f3a89e6: Quality and security completed successfully.
+- 84982e35: client start lists all active upcoming sessions chronologically, with individual project/session links and actual status. Reuses existing ownership, archive, expiry and date predicates; no mutation or new API.
+- eb3a9dc7: browser fixture checks both upcoming session links, order and confirmed status. Full CI on new head required; no release gates closed.
