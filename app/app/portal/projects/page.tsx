@@ -1,3 +1,4 @@
+import { visibleVisit } from "@/lib/flowVisits";
 import { messageRecipient, visibleMessages } from "@/lib/messageVisibility";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -18,7 +19,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
 
   const projects = await prisma.tattooProject.findMany({
     where: { clientId: current.id, clientArchivedAt: query.archive === "1" ? { not: null } : null },
-    include: { appointments: { include: { voucher: { select: { amountCents: true, appliedCents: true, redeemedAt: true } }, loyaltyEntry: { select: { grossCents: true, paidCents: true, discountCents: true, voucherCents: true, voidedAt: true } } }, orderBy: { startsAt: "asc" } }, images: { where: { kind: "inspiration" }, orderBy: { createdAt: "asc" } }, activities: { where: { visibility: { in: ["client", "both"] } }, orderBy: { createdAt: "asc" }, take: 100 }, messages: { where: visible, include: { attachment: { select: { id: true, caption: true } } }, orderBy: { createdAt: "asc" }, take: 100 } },
+    include: { appointments: { where: visibleVisit(new Date()), include: { voucher: { select: { amountCents: true, appliedCents: true, redeemedAt: true } }, loyaltyEntry: { select: { grossCents: true, paidCents: true, discountCents: true, voucherCents: true, voidedAt: true } } }, orderBy: { startsAt: "asc" } }, images: { where: { kind: "inspiration" }, orderBy: { createdAt: "asc" } }, activities: { where: { visibility: { in: ["client", "both"] } }, orderBy: { createdAt: "asc" }, take: 100 }, messages: { where: visible, include: { attachment: { select: { id: true, caption: true } } }, orderBy: { createdAt: "asc" }, take: 100 } },
     orderBy: { updatedAt: "desc" },
   });
 

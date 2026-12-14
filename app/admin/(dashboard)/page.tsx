@@ -1,3 +1,4 @@
+import { visibleVisit } from "@/lib/flowVisits";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
@@ -25,10 +26,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const visible = visibleMessages(messageRecipient("admin", admin.id));
   const visitFields = { id: true, startsAt: true, createdAt: true, status: true, loyaltyEntry: { select: { id: true } } } as const;
   const [today, projects, upcoming, messages, direct, unpaid, corrections, waitlist, layout] = await Promise.all([
-    prisma.appointment.findMany({ where: { startsAt: { gte: start, lt: end }, status: { notIn: ["cancelled", "no_show"] } }, include: { project: { include: { client: true } } }, orderBy: { startsAt: "asc" } }),
-    prisma.tattooProject.findMany({ where: { clientArchivedAt: null, status: { notIn: ["completed", "cancelled"] }, OR: [{ nextAction: { not: null } }, { status: { in: ["inquiry", "reviewing", "awaiting_client", "awaiting_confirmation", "awaiting_deposit", "date_proposed", "awaiting_next_session"] } }, { appointments: { some: { status: "requested" } } }] }, include: { client: true, appointments: { select: visitFields } }, orderBy: [{ nextActionDueAt: "asc" }, { createdAt: "asc" }], take: 100 }),
-    prisma.appointment.findMany({ where: { startsAt: { gte: end, lte: soon }, status: { in: ["confirmed", "proposed", "requested"] } }, include: { project: { include: { client: true } } }, orderBy: { startsAt: "asc" }, take: 8 }),
-    prisma.projectMessage.findMany({ where: { ...visible, author: "client", readAt: null }, include: { project: { include: { client: true, appointments: { select: visitFields } } } }, orderBy: { createdAt: "asc" }, take: 100 }),
+    prisma.appointment.findMany({ where: { ...visibleVisit(now), startsAt: { gte: start, lt: end }, status: { notIn: ["cancelled", "no_show"] } }, include: { project: { include: { client: true } } }, orderBy: { startsAt: "asc" } }),
+    prisma.tattooProject.findMany({ where: { clientArchivedAt: null, status: { notIn: ["completed", "cancelled"] }, OR: [{ nextAction: { not: null } }, { status: { in: ["inquiry", "reviewing", "awaiting_client", "awaiting_confirmation", "awaiting_deposit", "date_proposed", "awaiting_next_session"] } }, { appointments: { some: { status: "requested" } } }] }, include: { client: true, appointments: { where: visibleVisit(now), select: visitFields } }, orderBy: [{ nextActionDueAt: "asc" }, { createdAt: "asc" }], take: 100 }),
+    prisma.appointment.findMany({ where: { ...visibleVisit(now), startsAt: { gte: end, lte: soon }, status: { in: ["confirmed", "proposed", "requested"] } }, include: { project: { include: { client: true } } }, orderBy: { startsAt: "asc" }, take: 8 }),
+    prisma.projectMessage.findMany({ where: { ...visible, author: "client", readAt: null }, include: { project: { include: { client: true, appointments: { where: visibleVisit(now), select: visitFields } } } }, orderBy: { createdAt: "asc" }, take: 100 }),
     prisma.directMessage.findMany({ where: { ...visible, author: "client", readAt: null }, include: { client: true }, orderBy: { createdAt: "asc" }, take: 100 }),
     hasAdminPermission(admin.role, "finance.manage") ? prisma.appointment.findMany({ where: { status: "completed", loyaltyEntry: null, project: { kind: "tattoo" }, OR: [{ serviceType: null }, { serviceType: "tattoo" }] }, include: { project: { include: { client: true } } }, orderBy: { startsAt: "asc" }, take: 100 }) : [],
     hasAdminPermission(admin.role, "finance.manage") ? pendingLoyaltyCorrections() : [],

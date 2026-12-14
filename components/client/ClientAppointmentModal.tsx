@@ -121,7 +121,7 @@ export default function ClientAppointmentModal({
         {!["cancelled", "no_show"].includes(appointment.status) && Boolean(appointment.voucherAmountCents) && <p className="mt-4 rounded-lg border border-emerald-400/30 p-4 text-sm text-emerald-200">Voucher: do {(appointment.voucherAmountCents! / 100).toLocaleString("pl-PL")} zł. {appointment.settlement ? `Odjęto ${(appointment.settlement.voucherCents / 100).toLocaleString("pl-PL")} zł.` : "Zostanie odjęty automatycznie przy rozliczeniu."}</p>}
         {!["cancelled", "no_show"].includes(appointment.status) && appointment.voucherRequested && !appointment.voucherAmountCents && <p className="mt-4 text-sm text-amber-200">Studio potwierdzi voucher papierowy przed rozliczeniem.</p>}
         {appointment.settlement && <section className="studio-panel mt-4"><h2 className="font-semibold">Rozliczenie</h2><p className="mt-2 text-sm">Opłacono: {appointment.settlement.paidCents / 100} zł{appointment.settlement.discountCents > 0 ? ` · rabat: ${appointment.settlement.discountCents / 100} zł` : ""}</p></section>}
-        {!archived && tattooSession && appointment.depositStatus !== "not_required" && <section className="mt-4 space-y-3"><p className="text-sm text-ink-grey">Zadatek: {depositStatusLabel(appointment.depositStatus)}{appointment.depositAmount !== null ? ` · ${appointment.depositAmount} zł` : ""}</p><BlikDeposit visit={{ ...appointment, projectKind, projectStatus }} instructions={depositInstructions} /></section>}
+        {tattooSession && appointment.depositStatus !== "not_required" && (appointment.depositStatus !== "awaiting" || (canCancel && (appointment.depositAmount ?? 0) > 0)) && <section className="mt-4 space-y-3"><p className="text-sm text-ink-grey">Zadatek: {depositStatusLabel(appointment.depositStatus)}{appointment.depositAmount !== null ? ` · ${appointment.depositAmount} zł` : ""}</p>{canCancel && <BlikDeposit visit={{ ...appointment, projectKind, projectStatus }} instructions={depositInstructions} />}</section>}
         <p className="mt-5 text-sm leading-relaxed text-ink-grey">
           {waitingForStudio
             ? "Studio sprawdzi szczegóły i potwierdzi termin."
@@ -129,10 +129,10 @@ export default function ClientAppointmentModal({
               ? "Studio zaproponowało nowy termin. Wybierz odpowiedź poniżej."
               : "CoolInk Tattoo Studio · szczegóły organizacyjne otrzymasz przed wizytą."}
         </p>
-        {!archived && !["completed", "cancelled"].includes(projectStatus) && appointment.status === "proposed" && (
+        {canCancel && appointment.status === "proposed" && (
           <AppointmentResponse appointmentId={appointment.id} />
         )}
-        {appointment.status === "confirmed" && (
+        {canCancel && appointment.status === "confirmed" && (
           <><AddToCalendar
             id={appointment.id}
             startsAt={appointment.startsAt}

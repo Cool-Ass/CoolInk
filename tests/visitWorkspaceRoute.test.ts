@@ -39,7 +39,10 @@ describe("visit workspace read boundary", () => {
     expect(m.documents.mock.calls[0][0].select.acceptances.select).toEqual({ version: true });
   });
   it("does not offer another settlement for an already settled visit", async () => {
-    const visit = await m.visit(); m.visit.mockResolvedValue({ ...visit, loyaltyEntry: { id: "paid" } });
-    expect((await (await call()).json()).settleable).toBe(false);
+    const receipt = { grossCents: 50000, paidCents: 40000, discountCents: 0, voucherCents: 10000, voidedAt: null, createdAt: "2026-01-02T00:00:00Z" };
+    m.visit.mockResolvedValue({ ...await m.visit(), loyaltyEntry: receipt });
+    expect(await (await call()).json()).toMatchObject({ settleable: false, receipt });
+    m.permission.mockReturnValue(false);
+    expect(await (await call()).json()).toMatchObject({ settleable: false, receipt: null });
   });
 });

@@ -11,7 +11,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const access = await requireAdminApi("operations.manage");
   if (!access.ok) return access.response;
   const { id } = await params;
-  const visit = await prisma.appointment.findUnique({ where: { id }, include: { voucher: true, aftercareImages: { where: { kind: "voucher" }, select: { id: true } }, loyaltyEntry: { select: { id: true } }, project: { select: { id: true, clientId: true, kind: true, title: true, depositStatus: true, depositAmount: true, depositPaymentMethod: true, depositAssignedAppointmentId: true } } } });
+  const visit = await prisma.appointment.findUnique({ where: { id }, include: { voucher: true, aftercareImages: { where: { kind: "voucher" }, select: { id: true } }, loyaltyEntry: { select: { grossCents: true, paidCents: true, discountCents: true, voucherCents: true, voidedAt: true, createdAt: true } }, project: { select: { id: true, clientId: true, kind: true, title: true, depositStatus: true, depositAmount: true, depositPaymentMethod: true, depositAssignedAppointmentId: true } } } });
   if (!visit) return NextResponse.json({ error: "Nie znaleziono wizyty." }, { status: 404 });
   const finance = hasAdminPermission(access.admin.role, "finance.manage");
   const [card, messages, documents] = await Promise.all([
@@ -24,6 +24,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     canManageFinance: finance,
     deposit: { status: visit.depositStatus, amount: finance ? visit.depositAmount : null, paymentMethod: finance ? visit.depositPaymentMethod : null },
     legacyDeposit: finance && !visit.project.depositAssignedAppointmentId && visit.project.depositStatus !== "not_required" && visit.project.depositAmount ? { status: visit.project.depositStatus, amount: visit.project.depositAmount, paymentMethod: visit.project.depositPaymentMethod } : null,
+    receipt: finance ? visit.loyaltyEntry : null,
     card, settleable: finance && !visit.loyaltyEntry && ["confirmed", "completed"].includes(visit.status) && visit.startsAt <= new Date() && visit.project.kind !== "consultation" && (!visit.serviceType || visit.serviceType === "tattoo"),
     visit: { id: visit.id, title: visit.project.title, date: visit.startsAt.toISOString(), updatedAt: visit.updatedAt.toISOString(), price: finance ? visit.price : null, status: visit.status, loyaltyRequested: visit.loyaltyReserved, loyaltyRules: finance ? reservedLoyaltyRules(visit.loyaltyReservation) : null, voucherAmountCents: finance ? visit.voucher?.amountCents ?? 0 : 0, voucherRequested: visit.voucherRequested, depositPaidCents: finance && visit.depositStatus === "paid" ? (visit.depositAmount || 0) * 100 : 0 },
     voucherPhotos: finance ? visit.aftercareImages.map(image => privateImageUrl(image.id, "admin", access.admin.id)) : [],

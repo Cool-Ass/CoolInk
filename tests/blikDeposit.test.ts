@@ -21,6 +21,10 @@ describe("BLIK phone deposit instructions", () => {
   it.each(["completed", "cancelled", "no_show", "unknown"])("does not request deposits for %s visits", status => {
     expect(blikDepositDetails({ ...project, status })).toBeNull();
   });
+  it("does not request money for a former consultation or an elapsed appointment", () => {
+    expect(blikDepositDetails({ ...project, serviceType: "consultation" })).toBeNull();
+    expect(blikDepositDetails({ ...project, endsAt: "2020-01-01T10:00:00Z" })).toBeNull();
+  });
   it("does not share deposit state with another session", () => {
     expect(blikDepositDetails({ ...project, id: "visit-two", depositStatus: "paid" })).toBeNull();
     expect(blikDepositDetails(project)?.reference).toBe("Zadatek visit-test");

@@ -26,6 +26,7 @@ export async function PATCH(request: Request) {
     client: await prisma.client.update({
       where: { id: client.id },
       data: { firstName, lastName, phone: phone || null },
+      select: { id: true, firstName: true, lastName: true, phone: true, email: true },
     }),
   });
 }

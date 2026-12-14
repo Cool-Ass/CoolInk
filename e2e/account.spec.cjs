@@ -448,7 +448,16 @@ test("Flash gallery, booking, visit deposit and unique concurrent claims", async
     const free = await prisma.availableSlot.create({ data: { startsAt, endsAt, isPublic: true, title: "Flash fixture" } }); flashSlotIds.push(free.id); ranges.push({ startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString() });
   }
   await page.goto("/app"); await page.getByLabel("E-MAIL", { exact: true }).fill(email); await page.getByLabel("HASŁO", { exact: true }).fill(password); await page.getByRole("button", { name: "WEJDŹ DO KONTA", exact: true }).click(); await expect(page).toHaveURL(/\/app\/portal/);
-  await page.goto("/app/portal/flash"); await expect(page.getByRole("heading", { name: flash.title, exact: true })).toBeVisible();
+  const published = await prisma.portfolioItem.create({ data: { title: "Work " + randomUUID(), category: "Studio", imageUrl: flash.imageUrl, published: true } });
+  flashIds.push(published.id);
+  const draft = await prisma.portfolioItem.create({ data: { title: "Draft " + randomUUID(), imageUrl: flash.imageUrl, published: false } });
+  flashIds.push(draft.id);
+  await page.goto("/app/portal/portfolio");
+  await expect(page.getByRole("heading", { name: published.title, exact: true })).toBeVisible();
+  await expect(page.getByText(draft.title)).toHaveCount(0);
+  await expect(page.getByText(flash.title)).toHaveCount(0);
+  await page.getByRole("link", { name: "Wolne wzory Flash", exact: true }).click();
+  await expect(page.getByRole("heading", { name: flash.title, exact: true })).toBeVisible();
   await page.getByRole("heading", { name: flash.title, exact: true }).locator("xpath=../..").getByRole("link", { name: "Wybierz termin", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`flash=${flash.id}`));
   // The actual four-step booking form is shared with normal appointments.
@@ -742,6 +751,11 @@ test("admin login, client card rendering and logout", async ({ page }) => {
     await page.goto("/admin/projects?view=requests&q=Browser+queue+dates");
     const activeRequests = page.getByRole("region", { name: "W realizacji", exact: true });
     await expect(activeRequests.getByRole("link", { name: /Rozpatrz prośbę/ })).toHaveCount(2);
+    await activeRequests.getByRole("link", { name: "Wycena", exact: true }).click();
+    const quoteDialog = page.getByRole("dialog", { name: "Browser queue dates", exact: true });
+    await expect(quoteDialog.getByRole("textbox", { name: "WYCENA OD (PLN)", exact: true })).toBeFocused();
+    await quoteDialog.getByRole("button", { name: "Przejdź do inspiracji", exact: true }).click();
+    await expect(quoteDialog.getByRole("button", { name: "DODAJ INSPIRACJĘ", exact: true })).toBeFocused();
     expect((await prisma.tattooProject.findUniqueOrThrow({ where: { id: queueProject.id } })).status).toBe("awaiting_next_session");
     await prisma.tattooProject.update({ where: { id: queueProject.id }, data: { status: "awaiting_confirmation" } });
     await page.goto("/admin/projects?view=requests&q=Browser+queue+dates");
@@ -897,9 +911,12 @@ test("admin login, client card rendering and logout", async ({ page }) => {
   await page.getByRole("button", { name: "EDYTUJ DANE", exact: true }).click();
   await expect(page.getByLabel("E-MAIL", { exact: false })).toHaveAttribute("readonly", "");
   await page.getByLabel("ŹRÓDŁO ZGŁOSZENIA", { exact: true }).selectOption("instagram");
+  const note = "CRM " + randomUUID();
+  await page.getByLabel("NOTATKI O KLIENCIE", { exact: true }).fill(note);
   const savedClient = page.waitForResponse(response => response.url().endsWith(`/api/admin/clients/${client.id}`) && response.request().method() === "PATCH");
   await page.getByRole("button", { name: "ZAPISZ", exact: true }).click();
   expect((await savedClient).status()).toBe(200);
+  await expect(page.getByText(note, { exact: true })).toBeVisible();
   await expect(page.getByText("Źródło zgłoszenia: Instagram", { exact: true })).toBeVisible();
   expect((await prisma.client.findUniqueOrThrow({ where: { id: client.id } })).leadSource).toBe("instagram");
   const sessionProject = await prisma.tattooProject.create({ data: { clientId: client.id, title: "Browser session ordering", description: "Disposable UI regression" } });
@@ -1154,6 +1171,15 @@ test("voucher issuance, focused booking, automatic settlement and truthful messa
     expect((await prisma.voucher.findUniqueOrThrow({ where: { code: voucher.code } })).redeemedAt).not.toBeNull();
     const reuse = await api(page, "/api/client/vouchers/preview", "POST", { code: voucher.code, startsAt: start.toISOString() });
     expect(reuse.status).toBe(409);
+    await page.goto("/app/portal/benefits");
+    const voucherList = page.getByRole("region", { name: "Moje vouchery" });
+    await expect(voucherList).toContainText("Wykorzystany");
+    await expect(voucherList.getByRole("link", { name: /Sesja ·/ })).toHaveAttribute("href", `/app/portal/projects?project=${booked.projectId}&appointment=${booked.appointment.id}`);
+    await expect(voucherList.getByRole("link", { name: "Wybierz termin z voucherem" })).toHaveCount(0);
+    await adminPage.goto("/admin/calendar?appointment=" + booked.appointment.id + "&action=settlement");
+    const receipt = adminPage.getByRole("region", { name: "Historia rozliczenia" });
+    await expect(receipt).toContainText(/Zapłacono łącznie 400/);
+    await expect(receipt).toContainText(/Voucher 300/);
     await page.goto("/app/portal/aftercare?appointment=" + booked.appointment.id);
     await expect(page.getByRole("heading", { name: "Pielęgnacja po sesji", exact: true })).toBeVisible();
     await adminPage.goto("/admin/settings?category=payments");
@@ -1181,7 +1207,7 @@ test("team role changes revoke old sessions, preserve owners and audit the chang
     await page.goto("/admin/team");
     const card = page.getByRole("article").filter({ hasText: member.email });
     await card.getByRole("button", { name: "Zmień rolę", exact: true }).click();
-    await page.getByRole("dialog", { name: "Zmień rolę w zespole" }).getByLabel("Rola", { exact: true }).selectOption("artist");
+    await page.getByRole("dialog", { name: "Zmień rolę w zespole" }).getByRole("combobox", { name: "Rola", exact: true }).selectOption("artist");
     await page.getByRole("button", { name: "Zapisz rolę", exact: true }).click();
     await page.getByRole("dialog", { name: "Potwierdź akcję", exact: true }).getByRole("button", { name: "Potwierdź", exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: "Rola zapisana" })).toBeVisible();

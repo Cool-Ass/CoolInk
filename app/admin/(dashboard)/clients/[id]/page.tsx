@@ -1,3 +1,4 @@
+import { visibleVisit } from "@/lib/flowVisits";
 import ClientAccessControls from "@/components/admin/ClientAccessControls";
 import { isClientBlocked } from "@/lib/clientAccess";
 import { reservedLoyaltyRules } from "@/lib/voucherRules";
@@ -24,7 +25,7 @@ export default async function ClientProfile({ params, searchParams }: { params: 
   if (!admin) redirect("/admin/login");
   const visible = visibleMessages(messageRecipient("admin", admin.id));
   const [client, messageTemplates] = await Promise.all([
-    prisma.client.findUnique({ where: { id }, include: { directMessages: { where: visible, orderBy: { createdAt: "asc" }, take: 200 }, projects: { orderBy: { updatedAt: "desc" }, include: { appointments: { orderBy: { startsAt: "asc" } }, activities: { orderBy: { createdAt: "desc" }, take: 100 }, images: { where: { kind: "inspiration" }, orderBy: { createdAt: "asc" } }, messages: { where: visible, include: { attachment: { select: { id: true, caption: true } } }, orderBy: { createdAt: "asc" }, take: 200 } } } } }),
+    prisma.client.findUnique({ where: { id }, include: { directMessages: { where: visible, orderBy: { createdAt: "asc" }, take: 200 }, projects: { orderBy: { updatedAt: "desc" }, include: { appointments: { where: visibleVisit(new Date()), orderBy: { startsAt: "asc" } }, activities: { orderBy: { createdAt: "desc" }, take: 100 }, images: { where: { kind: "inspiration" }, orderBy: { createdAt: "asc" } }, messages: { where: visible, include: { attachment: { select: { id: true, caption: true } } }, orderBy: { createdAt: "asc" }, take: 200 } } } } }),
     getMessageTemplates(),
   ]);
   if (!client) notFound();

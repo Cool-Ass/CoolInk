@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { CalendarCheck, FileText, Home, Menu, MessageCircle, User, Wallet, Heart, Gift, Plus } from "lucide-react";
+import { CalendarCheck, FileText, Home, Menu, MessageCircle, User, Wallet, Heart, Gift, Plus, Images } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import AppModal from "@/components/ui/AppModal";
@@ -21,6 +21,7 @@ const links = [
   { href: "/app/portal/aftercare", label: "Pielęgnacja", icon: Heart, exact: false },
   { href: "/app/portal/benefits", label: "Moje korzyści", icon: Gift, exact: false },
   { href: "/app/portal/profile", label: "Profil", icon: User, exact: false },
+  { href: "/app/portal/portfolio", label: "Portfolio", icon: Images, exact: false },
   { href: "/app/portal/flash", label: "Flash", icon: FileText, exact: false },
 ] as const;
 const primaryLinks = links.slice(0, 4);

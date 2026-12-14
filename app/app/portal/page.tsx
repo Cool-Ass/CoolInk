@@ -1,3 +1,4 @@
+import { awaitingVisitDeposit } from "@/lib/flowVisits";
 import VisitJourney from "@/components/client/VisitJourney";
 import { getDepositInstructions } from "@/lib/depositSettings";
 import BlikDeposit from "@/components/client/BlikDeposit";
@@ -30,7 +31,7 @@ export default async function ClientPortalPage({ searchParams }: { searchParams:
     }),
     prisma.appointment.findMany({ where: { project: { clientId: current.id, clientArchivedAt: null, status: { notIn: ["cancelled", "completed"] } }, endsAt: { gte: now }, status: { in: ["requested", "proposed", "confirmed"] }, NOT: { status: "proposed", waitlistOffer: { is: { offerExpiresAt: { lte: now } } } } }, include: { project: { select: { id: true, title: true, status: true, kind: true } } }, orderBy: [{ startsAt: "asc" }, { id: "asc" }] }),
     prisma.studioDocument.findMany({ where: { published: true, category: "consent" }, select: { version: true, acceptances: { where: { clientId: current.id }, select: { version: true, sessionSignatures: { select: { appointmentId: true } } } } } }),
-    prisma.appointment.findMany({ where: { project: { clientId: current.id, clientArchivedAt: null, kind: "tattoo", status: { notIn: ["completed", "cancelled"] } }, status: { in: ["requested", "proposed", "confirmed"] }, depositStatus: "awaiting", depositAmount: { gt: 0 } }, include: { project: { select: { id: true, title: true, kind: true, status: true } } }, orderBy: [{ startsAt: "asc" }, { id: "asc" }] }),
+    prisma.appointment.findMany({ where: awaitingVisitDeposit(current.id, now), include: { project: { select: { id: true, title: true, kind: true, status: true } } }, orderBy: [{ startsAt: "asc" }, { id: "asc" }] }),
     getDepositInstructions(),
     prisma.appointment.findFirst({ where: { project: { clientId: current.id, kind: "tattoo" }, status: "completed", OR: [{ serviceType: null }, { serviceType: "tattoo" }] }, orderBy: { endsAt: "desc" }, include: { project: { select: { id: true, title: true } }, loyaltyEntry: { select: { voidedAt: true } } } }),
   ]);

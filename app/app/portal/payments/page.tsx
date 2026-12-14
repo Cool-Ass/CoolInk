@@ -1,3 +1,4 @@
+import { awaitingVisitDeposit } from "@/lib/flowVisits";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -11,7 +12,7 @@ export default async function FlowPaymentsPage() {
   const client = await getCurrentClient(); if (!client) redirect("/app");
   const now = new Date();
   const [visits, entries, paidDeposits, legacyDeposits, instructions] = await Promise.all([
-    prisma.appointment.findMany({ where: { project: { clientId: client.id, clientArchivedAt: null, kind: "tattoo", status: { notIn: ["completed", "cancelled"] } }, endsAt: { gte: now }, status: { in: ["requested", "proposed", "confirmed"] }, depositStatus: "awaiting", depositAmount: { gt: 0 }, NOT: { status: "proposed", waitlistOffer: { is: { offerExpiresAt: { lte: now } } } } }, include: { project: { select: { id: true, title: true, kind: true, status: true } } }, orderBy: { startsAt: "asc" } }),
+    prisma.appointment.findMany({ where: awaitingVisitDeposit(client.id, now), include: { project: { select: { id: true, title: true, kind: true, status: true } } }, orderBy: { startsAt: "asc" } }),
     prisma.loyaltyEntry.findMany({ where: { clientId: client.id, kind: "visit", voidedAt: null }, select: { id: true, paidCents: true, discountCents: true, voucherCents: true, createdAt: true, appointment: { select: { id: true, startsAt: true, project: { select: { id: true, title: true, clientArchivedAt: true } } } } }, orderBy: { createdAt: "desc" }, take: 100 }),
     prisma.appointment.findMany({ where: { project: { clientId: client.id }, depositStatus: "paid", depositAmount: { gt: 0 } }, select: { id: true, startsAt: true, depositAmount: true, project: { select: { id: true, title: true, clientArchivedAt: true } } }, orderBy: [{ startsAt: "desc" }, { id: "desc" }] }),
     prisma.tattooProject.findMany({ where: { clientId: client.id, depositAssignedAppointmentId: null, depositStatus: { in: ["paid", "awaiting"] }, depositAmount: { gt: 0 } }, select: { id: true, title: true, depositStatus: true, depositAmount: true, clientArchivedAt: true }, orderBy: [{ updatedAt: "desc" }, { id: "desc" }] }),

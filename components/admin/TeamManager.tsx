@@ -42,7 +42,7 @@ export default function TeamManager({ members, currentAdminId }: { members: Memb
       {member.id !== currentAdminId ? <button className="studio-secondary-link" onClick={() => { setSelected(member); setRole(ADMIN_ROLES.includes(member.role as AdminRole) ? member.role as AdminRole : "receptionist"); setError(""); setSuccess(""); }}>Zmień rolę</button> : <p className="text-xs text-ink-grey">Własną rolę może zmienić inny właściciel.</p>}
     </article>)}</section>
     {selected && <AppModal title="Zmień rolę w zespole" subtitle={selected.name || selected.email} onClose={() => { if (!busy) setSelected(null); }} size="sm">
-      <label className="block text-sm">Rola<select className="studio-input mt-2" value={role} disabled={busy} onChange={event => setRole(event.target.value as AdminRole)}>{ADMIN_ROLES.map(value => <option key={value} value={value}>{ADMIN_ROLE_LABEL[value]}</option>)}</select></label>
+      <label className="block text-sm">Rola<select aria-label="Rola" className="studio-input mt-2" value={role} disabled={busy} onChange={event => setRole(event.target.value as AdminRole)}>{ADMIN_ROLES.map(value => <option key={value} value={value}>{ADMIN_ROLE_LABEL[value]}</option>)}</select></label>
       <p className="mt-3 text-sm text-ink-grey">{scope[role]}</p>
       <p className="mt-3 text-xs text-ink-grey">Osoba zaloguje się ponownie. Zmiana zostanie zapisana w historii działań.</p>
       {error && <p role="alert" className="mt-3 text-sm text-red-300">{error}</p>}
