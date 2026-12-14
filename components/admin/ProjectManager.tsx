@@ -1,7 +1,7 @@
 "use client";
 import { localDateTimeToIso, toCoolinkDateTimeInput } from "@/lib/dateTime";
 import { prepareBrowserImage } from "@/lib/prepareBrowserImage";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ImagePlus, LoaderCircle, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/admin/ToastProvider";
@@ -20,6 +20,8 @@ export default function ProjectManager({
   initialKind,
   consultationMode,
   initialStatus,
+  initialSection,
+  initialProposalOpen = false,
   initialNotes,
   estimatedSessionsMin,
   estimatedSessionsMax,
@@ -40,6 +42,8 @@ export default function ProjectManager({
   initialKind: string;
   consultationMode: string | null;
   initialStatus: string;
+  initialSection?: string | null;
+  initialProposalOpen?: boolean;
   initialNotes: string | null;
   estimatedSessionsMin: number | null;
   estimatedSessionsMax: number | null;
@@ -69,7 +73,7 @@ export default function ProjectManager({
   const [nextAction, setNextAction] = useState(initialNextAction ?? "");
   const [nextActionDueAt, setNextActionDueAt] = useState(initialNextActionDueAt ? toCoolinkDateTimeInput(initialNextActionDueAt) : "");
   const [saving, setSaving] = useState(false);
-  const [proposalOpen, setProposalOpen] = useState(false);
+  const [proposalOpen, setProposalOpen] = useState(initialProposalOpen);
   const [proposal, setProposal] = useState({
     startsAt: "",
     duration: "60",
@@ -81,6 +85,15 @@ export default function ProjectManager({
   const [images, setImages] = useState(initialImages);
   const [uploading, setUploading] = useState(false);
   const [imageError, setImageError] = useState("");
+  const estimateInput = useRef<HTMLInputElement>(null);
+  const inspirationButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const target = initialSection === "estimate" && canManageFinance ? estimateInput.current :
+      initialSection === "inspirations" ? inspirationButton.current : null;
+    if (!target) return;
+    const frame = requestAnimationFrame(() => { target.focus(); target.scrollIntoView({ block: "center" }); });
+    return () => cancelAnimationFrame(frame);
+  }, [initialSection, canManageFinance]);
   const imageInput = useRef<HTMLInputElement>(null);
   async function save() {
     setSaving(true);
@@ -147,9 +160,9 @@ export default function ProjectManager({
   }
   async function propose(event: FormEvent) {
     event.preventDefault();
-    const startsAt = new Date(proposal.startsAt);
+    const startsAt = new Date(localDateTimeToIso(proposal.startsAt));
     const endsAt = new Date(startsAt);
-    endsAt.setMinutes(endsAt.getMinutes() + Number(proposal.duration));
+    endsAt.setTime(startsAt.getTime() + Number(proposal.duration) * 60_000);
     setProposing(true);
     try {
       const res = await fetch(
@@ -205,6 +218,10 @@ export default function ProjectManager({
       <p className="text-xs tracking-[0.14em] text-ink-gold">
         {kind === "consultation" ? "ZARZĄDZANIE KONSULTACJĄ" : "ZARZĄDZANIE PROJEKTEM"}
       </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {canManageFinance && <button className="studio-secondary-link" type="button" onClick={() => estimateInput.current?.focus()}>Edytuj wycenę</button>}
+        <button className="studio-secondary-link" type="button" onClick={() => inspirationButton.current?.focus()}>Przejdź do inspiracji</button>
+      </div>
       {kind === "consultation" && <div className="mt-4 border border-blue-400/35 bg-blue-400/5 p-4"><p className="text-sm text-blue-100">Konsultacja · {({ studio: "w studiu", phone: "telefonicznie", video: "rozmowa wideo" } as Record<string, string>)[consultationMode ?? ""] || "forma do ustalenia"}</p><p className="mt-2 text-sm leading-relaxed text-ink-grey">Po rozmowie możesz zamienić ją w projekt bez kopiowania wiadomości, zdjęć ani notatek.</p><button type="button" onClick={convertConsultation} disabled={saving} className="mt-3 border border-blue-300 px-4 py-2.5 text-xs text-blue-100 hover:bg-blue-400/10 disabled:opacity-50">PRZEKSZTAŁĆ W PROJEKT TATUAŻU</button></div>}
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1.5 text-[10px] tracking-[0.1em] text-ink-grey">TYTUŁ PROJEKTU<input value={projectTitle} maxLength={160} onChange={(event) => setProjectTitle(event.target.value)} className="border border-ink-white/20 bg-transparent px-3 py-2 text-sm normal-case tracking-normal text-ink-white outline-none focus:border-ink-gold" /></label>
@@ -230,6 +247,7 @@ export default function ProjectManager({
           <input
             disabled={!canManageFinance}
             inputMode="numeric"
+            ref={estimateInput}
             value={estimate}
             onChange={(e) => setEstimate(e.target.value)}
             className="border border-ink-white/20 bg-transparent px-3 py-2.5 text-sm normal-case tracking-normal text-ink-white outline-none focus:border-ink-gold"
@@ -253,7 +271,7 @@ export default function ProjectManager({
       <div className="mt-3 grid gap-3 sm:grid-cols-3">{[["SESJE OD", sessionsMin, setSessionsMin], ["SESJE DO", sessionsMax, setSessionsMax], ["STAWKA ZA SESJĘ (ZŁ)", sessionPrice, setSessionPrice]].map(([label, value, setter], index) => <label key={String(label)} className="text-xs text-ink-grey">{String(label)}<input type="number" min="1" max={index < 2 ? 100 : 1000000} step={index < 2 ? 1 : 0.01} disabled={!canManageFinance} value={String(value)} onChange={(event) => (setter as (value: string) => void)(event.target.value)} className="mt-1 block w-full border border-ink-white/20 bg-transparent p-2 text-sm" /></label>)}</div>
       <p className="mt-2 text-xs text-ink-grey">Szacunek w sesjach jest orientacyjny. Pola PLN pozostają dla małych tatuaży i starszych wycen; nie przeliczamy ich automatycznie.</p>
       <section className="mt-4 border-t border-ink-white/10 pt-4">
-        <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] tracking-[0.12em] text-ink-gold">INSPIRACJE</p><p className="mt-1 text-[11px] text-ink-grey">Widoczne tylko dla klienta i studia · JPG, PNG lub WEBP do 8 MB</p></div><div><input ref={imageInput} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => void uploadInspiration(event.target.files?.[0])} /><button type="button" disabled={uploading} onClick={() => imageInput.current?.click()} className="inline-flex min-h-9 items-center gap-2 border border-ink-gold/60 px-3 py-2 text-[10px] text-ink-gold disabled:opacity-50">{uploading ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <ImagePlus className="h-3.5 w-3.5" />}{uploading ? "DODAWANIE…" : "DODAJ INSPIRACJĘ"}</button></div></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] tracking-[0.12em] text-ink-gold">INSPIRACJE</p><p className="mt-1 text-[11px] text-ink-grey">Widoczne tylko dla klienta i studia · JPG, PNG lub WEBP do 8 MB</p></div><div><input ref={imageInput} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => void uploadInspiration(event.target.files?.[0])} /><button ref={inspirationButton} type="button" disabled={uploading} onClick={() => imageInput.current?.click()} className="inline-flex min-h-11 items-center gap-2 border border-ink-gold/60 px-3 py-2 text-[10px] text-ink-gold disabled:opacity-50">{uploading ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <ImagePlus className="h-3.5 w-3.5" />}{uploading ? "DODAWANIE…" : "DODAJ INSPIRACJĘ"}</button></div></div>
         {images.length > 0 && <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-7">{images.map((image) => { const source = imageSource(image.url); return source ? <div key={image.id} className="group relative aspect-square overflow-hidden border border-ink-white/15"><img src={source} alt={image.caption || "Inspiracja projektu"} className="h-full w-full object-cover" /><button type="button" onClick={() => void removeInspiration(image.id)} aria-label="Usuń inspirację" className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center border border-red-400/60 bg-ink-black/85 text-red-300 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"><Trash2 className="h-3.5 w-3.5" /></button></div> : null; })}</div>}
         {images.length === 0 && <p className="mt-3 border border-dashed border-ink-white/15 px-3 py-4 text-center text-xs text-ink-grey">Brak inspiracji. Możesz dodać je tutaj lub poczekać na zdjęcia klienta.</p>}
         {imageError && <p role="alert" className="mt-2 text-xs text-red-300">{imageError}</p>}

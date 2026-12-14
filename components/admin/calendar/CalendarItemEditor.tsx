@@ -17,9 +17,9 @@ import { formatCoolinkDateTime, formatCoolinkTime, localDateTimeToIso, toCoolink
 export type CalendarEditorKind = "appointment" | "occupied" | "dayOff" | "freeTerm" | "consultation" | "promotion" | "event" | "workingHours";
 export type CalendarEditorItem = { id?: string; kind: CalendarEditorKind; title?: string | null; reason?: string | null; description?: string | null; startsAt: string; endsAt: string; color?: string; icon?: string | null; badge?: string | null; label?: string | null; promoCode?: string | null; ctaLabel?: string | null; ctaUrl?: string | null; active?: boolean; isPublic?: boolean; allDay?: boolean; imageUrls?: string[]; dates?: string[]; hours?: { startsAt?: string; endsAt?: string; enabled?: boolean; breakStart?: string; breakEnd?: string }; status?: string; price?: number | null; notes?: string | null; serviceType?: string | null; workstation?: string | null; clientId?: string; clientName?: string; projectTitle?: string };
 
-export default function CalendarItemEditor({ item, onClose }: { item: CalendarEditorItem; onClose: () => void }) {
+export default function CalendarItemEditor({ item, onClose, initialSettlement = false }: { item: CalendarEditorItem; onClose: () => void; initialSettlement?: boolean }) {
   const router = useRouter(); const { showToast } = useToast(); const [value, setValue] = useState(item); const [saving, setSaving] = useState(false);
-  const [tab, setTab] = useState<"details" | "settlement" | "documents" | "messages">("details");
+  const [tab, setTab] = useState<"details" | "settlement" | "documents" | "messages">(initialSettlement && item.kind === "appointment" ? "settlement" : "details");
   const title = value.kind === "appointment" ? "Wizyta klienta" : value.kind === "occupied" ? "Zajęty termin" : value.kind === "dayOff" ? "Niedostępny termin" : value.kind === "freeTerm" ? "Wolny termin" : value.kind === "consultation" ? "Konsultacja" : value.kind === "promotion" ? "Promocja" : value.kind === "event" ? "Wydarzenie" : "Godziny pracy";
   const isSimpleCalendarItem = value.kind === "freeTerm" || value.kind === "consultation" || value.kind === "promotion" || value.kind === "event";
   const set = (next: Partial<CalendarEditorItem>) => setValue((current) => ({ ...current, ...next }));

@@ -1,3 +1,4 @@
+import { visibleVisit } from "@/lib/flowVisits";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
@@ -25,10 +26,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const visible = visibleMessages(messageRecipient("admin", admin.id));
   const visitFields = { id: true, startsAt: true, createdAt: true, status: true, loyaltyEntry: { select: { id: true } } } as const;
   const [today, projects, upcoming, messages, direct, unpaid, corrections, waitlist, layout] = await Promise.all([
-    prisma.appointment.findMany({ where: { startsAt: { gte: start, lt: end }, status: { notIn: ["cancelled", "no_show"] } }, include: { project: { include: { client: true } } }, orderBy: { startsAt: "asc" } }),
-    prisma.tattooProject.findMany({ where: { clientArchivedAt: null, status: { notIn: ["completed", "cancelled"] }, OR: [{ nextAction: { not: null } }, { status: { in: ["inquiry", "reviewing", "awaiting_client", "awaiting_confirmation", "awaiting_deposit", "date_proposed", "awaiting_next_session"] } }, { appointments: { some: { status: "requested" } } }] }, include: { client: true, appointments: { select: visitFields } }, orderBy: [{ nextActionDueAt: "asc" }, { createdAt: "asc" }], take: 100 }),
-    prisma.appointment.findMany({ where: { startsAt: { gte: end, lte: soon }, status: { in: ["confirmed", "proposed", "requested"] } }, include: { project: { include: { client: true } } }, orderBy: { startsAt: "asc" }, take: 8 }),
-    prisma.projectMessage.findMany({ where: { ...visible, author: "client", readAt: null }, include: { project: { include: { client: true, appointments: { select: visitFields } } } }, orderBy: { createdAt: "asc" }, take: 100 }),
+    prisma.appointment.findMany({ where: { ...visibleVisit(now), startsAt: { gte: start, lt: end }, status: { notIn: ["cancelled", "no_show"] } }, include: { project: { include: { client: true } } }, orderBy: { startsAt: "asc" } }),
+    prisma.tattooProject.findMany({ where: { clientArchivedAt: null, status: { notIn: ["completed", "cancelled"] }, OR: [{ nextAction: { not: null } }, { status: { in: ["inquiry", "reviewing", "awaiting_client", "awaiting_confirmation", "awaiting_deposit", "date_proposed", "awaiting_next_session"] } }, { appointments: { some: { status: "requested" } } }] }, include: { client: true, appointments: { where: visibleVisit(now), select: visitFields } }, orderBy: [{ nextActionDueAt: "asc" }, { createdAt: "asc" }], take: 100 }),
+    prisma.appointment.findMany({ where: { ...visibleVisit(now), startsAt: { gte: end, lte: soon }, status: { in: ["confirmed", "proposed", "requested"] } }, include: { project: { include: { client: true } } }, orderBy: { startsAt: "asc" }, take: 8 }),
+    prisma.projectMessage.findMany({ where: { ...visible, author: "client", readAt: null }, include: { project: { include: { client: true, appointments: { where: visibleVisit(now), select: visitFields } } } }, orderBy: { createdAt: "asc" }, take: 100 }),
     prisma.directMessage.findMany({ where: { ...visible, author: "client", readAt: null }, include: { client: true }, orderBy: { createdAt: "asc" }, take: 100 }),
     hasAdminPermission(admin.role, "finance.manage") ? prisma.appointment.findMany({ where: { status: "completed", loyaltyEntry: null, project: { kind: "tattoo" }, OR: [{ serviceType: null }, { serviceType: "tattoo" }] }, include: { project: { include: { client: true } } }, orderBy: { startsAt: "asc" }, take: 100 }) : [],
     hasAdminPermission(admin.role, "finance.manage") ? pendingLoyaltyCorrections() : [],
@@ -39,7 +40,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const seen = new Set<string>();
   for (const message of messages) {
     if (seen.has(message.projectId)) continue; seen.add(message.projectId);
-    actions.push({ key: `message-${message.projectId}`, group: "messages", priority: +message.createdAt < +now - 12 * 3600_000 ? 1 : 2, title: `${message.project.client.firstName} ${message.project.client.lastName} · ${message.project.title}`, detail: message.body || "Klient wysłał załącznik.", href: `/admin/clients/${message.project.clientId}?view=messages`, cta: "Odpowiedz", receivedAt: message.createdAt, visitAt: visitContext(message.project.appointments, now) });
+    actions.push({ key: `message-${message.projectId}`, group: "messages", priority: +message.createdAt < +now - 12 * 3600_000 ? 1 : 2, title: `${message.project.client.firstName} ${message.project.client.lastName} · ${message.project.title}`, detail: message.body || "Klient wysłał załącznik.", href: `/admin/clients/${message.project.clientId}?view=messages&chat=${encodeURIComponent(message.projectId)}`, cta: "Odpowiedz", receivedAt: message.createdAt, visitAt: visitContext(message.project.appointments, now) });
   }
   seen.clear();
   for (const message of direct) {
@@ -63,7 +64,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       { label: "Oczekujące", value: waitingCount, icon: Clock3 },
       { label: "Rozmowy do odpowiedzi", value: actions.filter(a => a.group === "messages").length, icon: MessageCircle },
     ].map(({ label, value, icon: Icon }) => <div key={label} className="rounded-xl border border-ink-white/10 bg-ink-charcoal p-4"><Icon aria-hidden size={19} className="text-ink-gold" /><p className="mt-3 text-2xl font-semibold tabular-nums">{value}</p><p className="mt-1 text-xs text-ink-grey">{label}</p></div>)}</div>
-    {admin.role === "owner" && <Link href="/admin/settings#system-health" className="self-end text-xs text-ink-grey hover:text-ink-gold">Stan systemu →</Link>}
+    {admin.role === "owner" && <Link href="/admin/settings?category=security&section=system-health" className="self-end text-xs text-ink-grey hover:text-ink-gold">Stan systemu →</Link>}
     <AdminSections scope="dashboard" initial={layout} masonry sections={[
       { id: "today", title: "Plan dnia", content: visits(today, "Brak wizyt na dziś.") },
       { id: "actions", title: "Do zrobienia", content: <StudioActionQueue items={ordered.map(item => ({ ...item, visitAt: item.visitAt?.toISOString(), dueAt: item.dueAt?.toISOString(), receivedAt: item.receivedAt?.toISOString() }))} /> },

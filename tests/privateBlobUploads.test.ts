@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({ put: vi.fn(), prepare: vi.fn(), create: vi.fn(), find: vi.fn(), noop: vi.fn() }));
 vi.mock("@vercel/blob", () => ({ put: m.put, get: vi.fn(), del: vi.fn() }));
@@ -23,7 +24,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("BLOB_READ_WRITE_TOKEN", "vercel_blob_rw_Public_testonly");
   vi.stubEnv("PRIVATE_BLOB_READ_WRITE_TOKEN", "vercel_blob_rw_Private_testonly");
-  vi.stubEnv("SESSION_SECRET", "fixture-signing-key-at-least-32-characters");
+  vi.stubEnv("SESSION_SECRET", randomBytes(32).toString("hex"));
   m.prepare.mockResolvedValue({ buffer: Buffer.from("fixture"), extension: "webp", contentType: "image/webp" });
   m.find.mockResolvedValue({ id: "project", clientId: "client", title: "Fixture" });
   m.create.mockResolvedValue({ id: "image", caption: null, createdAt: new Date() });

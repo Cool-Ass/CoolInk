@@ -7,7 +7,8 @@ import ClientConversationInbox from "@/components/client/ClientConversationInbox
 
 export const dynamic = "force-dynamic";
 
-export default async function ClientMessagesPage() {
+export default async function ClientMessagesPage({ searchParams }: { searchParams: Promise<{ project?: string }> }) {
+  const { project } = await searchParams;
   const current = await getCurrentClient();
   if (!current) redirect("/app");
   const visible = visibleMessages(messageRecipient("client", current.id));
@@ -18,5 +19,5 @@ export default async function ClientMessagesPage() {
   ]);
   const projectConversations = projects.map((project) => ({ id: project.id, title: project.title, kind: project.kind, projectId: project.id, messages: project.messages.map((message) => ({ id: message.id, author: message.author, body: message.body, createdAt: message.createdAt.toISOString(), readAt: message.readAt?.toISOString() ?? null, deliveredAt: message.deliveredAt?.toISOString() ?? null, attachment: message.attachment ? { id: message.attachment.id, caption: message.attachment.caption, url: privateImageUrl(message.attachment.id, "client", current.id) } : null })) }));
   const conversations = directConversation ? [{ id: "studio", title: "CoolInk Tattoo Studio", kind: "direct", apiPath: "/api/client/messages", messages: directMessages.map((message) => ({ id: message.id, author: message.author, body: message.body, createdAt: message.createdAt.toISOString(), readAt: message.readAt?.toISOString() ?? null, deliveredAt: message.deliveredAt?.toISOString() ?? null, attachment: null })) }, ...projectConversations] : projectConversations;
-  return <div><p className="studio-eyebrow">WIADOMOŚCI</p><h1 className="studio-page-title">Rozmowy ze studiem</h1><p className="studio-page-description">Wiadomość ogólna albo rozmowa dotycząca projektu.</p><div className="mt-4"><ClientConversationInbox conversations={conversations} /></div></div>;
+  return <div><p className="studio-eyebrow">WIADOMOŚCI</p><h1 className="studio-page-title">Rozmowy ze studiem</h1><p className="studio-page-description">Wiadomość ogólna albo rozmowa dotycząca projektu.</p><div className="mt-4"><ClientConversationInbox key={project ?? "inbox"} initialProjectId={project} conversations={conversations} /></div></div>;
 }

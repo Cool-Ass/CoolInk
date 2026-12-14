@@ -1,3 +1,5 @@
+import { flowProjectHref } from "./flowProjectStages";
+
 export const ACTION_GROUPS = [
   { id: "requests", title: "Zgłoszenia", empty: "Brak nowych zgłoszeń." },
   { id: "preparation", title: "Przed wizytą", empty: "Brak spraw do przygotowania." },
@@ -17,7 +19,7 @@ export function visitContext(visits: Visit[], now: Date) {
 export function projectActions(project: WorkflowProject, now: Date): StudioAction[] {
   if (["completed", "cancelled"].includes(project.status)) return [];
   const title = `${project.client.firstName} ${project.client.lastName} · ${project.title}`;
-  const href = `/admin/clients/${project.client.id}?view=projects`;
+  const href = flowProjectHref(project.client.id, project.id);
   const base = { title, href, projectId: project.id, dueAt: project.nextActionDueAt };
   const requests = project.appointments.filter(v => v.status === "requested");
   if (requests.length) return requests.map(visit => ({ ...base, key: `request-${visit.id}`, group: "requests", priority: +visit.startsAt <= +now + 48 * 3600_000 ? 1 : 2, detail: project.kind === "consultation" ? "Prośba o konsultację" : "Prośba o wizytę", cta: "Sprawdź termin", href: `/admin/calendar?appointment=${encodeURIComponent(visit.id)}`, visitAt: visit.startsAt, visitLabel: "Proponowany termin", receivedAt: visit.createdAt ?? project.createdAt }));

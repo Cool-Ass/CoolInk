@@ -24,6 +24,18 @@ it("rejects a concurrently linked account and does not record success", async ()
   m.find.mockResolvedValue({ email: "old@example.com", supabaseUserId: null }); m.update.mockResolvedValue({ count: 0 });
   expect((await save("new@example.com")).status).toBe(409); expect(m.audit).not.toHaveBeenCalled();
 });
+it("guards concurrent notes, never copying the text into audit logs", async () => {
+  const request = (notes: string) => new Request("https://coolink.test/api/admin/clients/client", { method: "PATCH", body: JSON.stringify({ firstName: "Test", lastName: "Client", email: "old@example.com", notes, previousNotes: "before" }) });
+  const params = Promise.resolve({ id: "client" });
+  expect((await PATCH(request("x".repeat(4001)), { params })).status).toBe(400);
+  expect(m.update).not.toHaveBeenCalled();
+  expect((await PATCH(request("  CRM example  "), { params })).status).toBe(200);
+  expect(m.update.mock.calls[0][0]).toMatchObject({ where: { notes: "before" }, data: { notes: "CRM example" } });
+  expect(JSON.stringify(m.audit.mock.calls)).not.toContain("CRM example");
+  m.update.mockResolvedValue({ count: 0 });
+  expect((await PATCH(request("stale"), { params })).status).toBe(409);
+  expect(m.audit).toHaveBeenCalledOnce();
+});
 it("rejects a missing client", async () => {
   m.find.mockResolvedValue(null); expect((await save("old@example.com")).status).toBe(409); expect(m.update).not.toHaveBeenCalled();
 });

@@ -883,3 +883,13 @@ button.calendar-entry:hover { filter: brightness(1.2); }
   radial-gradient(ellipse 85% 90% at 60% 40%, black 55%, transparent 100%);
   mask-composite: intersect;
 }
+
+/* CoolInk Flow — responsive operational boards and consistent actions. */
+.flow-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 12px; align-items: start; }
+.flow-board-column { min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--studio-border); border-radius: 14px; background: color-mix(in srgb, var(--color-ink-charcoal) 75%, var(--color-ink-black)); }
+.flow-board-card { min-width: 0; padding: 14px; border: 1px solid var(--studio-border); border-radius: 12px; background: var(--color-ink-charcoal); }
+.flow-board-card:focus-within, .flow-board-card:hover { border-color: color-mix(in srgb, var(--color-ink-gold) 55%, transparent); }
+:is(.admin-shell,.client-shell) .studio-secondary-link { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 9px 14px; border-radius: 8px; border: 1px solid var(--studio-border); color: var(--color-ink-white); font-size: 12px; font-weight: 500; text-align: center; }
+:is(.admin-shell,.client-shell) .studio-secondary-link:hover { border-color: var(--color-ink-gold); color: var(--color-ink-gold); }
+@media (min-width: 1024px) { :is(.admin-shell,.client-shell) .studio-sidebar { width: 14.5rem; } }
+@media (pointer: coarse) { :is(.admin-shell,.client-shell) .studio-primary-link, :is(.admin-shell,.client-shell) .studio-secondary-link { min-height: 44px; } }

@@ -26,7 +26,7 @@ export default async function ClientPortalLayout({ children }: { children: React
     prisma.directMessage.findMany({ where: { ...visible, clientId: current.id, author: "admin" }, orderBy: { createdAt: "desc" }, take: 100 }),
     getSiteContent(),
   ]);
-  const conversations = Array.from(new Map(messages.map((item) => [item.project.id, item])).values()).slice(0, 8);
+  const conversations = Array.from(new Map([...messages].reverse().map((item) => [item.project.id, item])).values());
   const latestDirect = directMessages[0];
   const messageItems = [...conversations.map((item) => ({ id: item.id, projectId: item.project.id, project: item.project.title, body: item.body, createdAt: item.createdAt.toISOString(), unread: !item.readAt })), ...(latestDirect ? [{ id: `direct:${latestDirect.id}`, projectId: "studio", project: "CoolInk Tattoo Studio", body: latestDirect.body, createdAt: latestDirect.createdAt.toISOString(), unread: !latestDirect.readAt }] : [])].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)).slice(0, 8);
   return <ClientPortalShell firstName={client.firstName} unreadMessages={unreadProjectMessages + unreadDirectMessages} unreadNotifications={unreadNotifications} messages={messageItems} notifications={notifications.map((item) => ({ id: item.id, title: item.title, body: item.body, href: item.href, createdAt: item.createdAt.toISOString(), unread: !item.readAt }))} logoUrl={content.brand.logoUrl}>{children}</ClientPortalShell>;

@@ -24,6 +24,12 @@ describe("studio action queue", () => {
   it("keeps waiting proposals separate from new requests", () => {
     expect(projectActions({ ...project, status: "date_proposed", appointments: [visit("a", "2026-10-12", "proposed")] }, now)[0].group).toBe("waiting");
   });
+  it("opens the actual project from an inquiry, preparation or continuation", () => {
+    for (const status of ["inquiry", "awaiting_deposit", "awaiting_next_session"]) {
+      expect(projectActions({ ...project, id: "second-project", status }, now)[0].href)
+        .toBe("/admin/clients/c?view=projects&project=second-project");
+    }
+  });
   it("shows continuation only after settlement, with the last completed session date", () => {
     const completed = visit("a", "2026-10-09", "completed");
     expect(projectActions({ ...project, status: "awaiting_next_session", appointments: [completed] }, now)).toEqual([]);
