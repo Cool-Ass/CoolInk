@@ -13,6 +13,7 @@ export const ADMIN_SECTIONS = [
     links: [
       { href: "/admin", label: "Dziś", icon: LayoutDashboard, exact: true },
       { href: "/admin/calendar", label: "Kalendarz", icon: CalendarDays },
+      { href: "/admin/services", label: "Usługi i terminy", icon: CalendarClock },
       { href: "/admin/requests", label: "Zgłoszenia", icon: MessageSquare },
       { href: "/admin/projects", label: "Projekty", icon: FolderKanban },
       { href: "/admin/clients", label: "Klienci", icon: Users },

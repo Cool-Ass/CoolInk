@@ -65,7 +65,7 @@ export default function ClientPortalShell({ firstName, unreadMessages, unreadNot
     <div className="flex min-w-0 flex-1 flex-col">
       <header className="studio-topbar">
         <div className="flex min-w-0 items-center gap-3"><Link href="/" aria-label="CoolInk Tattoo Studio" className="h-8 w-24 shrink-0 md:hidden">{logo}</Link><span className="text-[10px] font-semibold tracking-widest text-ink-gold md:hidden">FLOW</span><p className="hidden truncate text-xs tracking-[.04em] text-ink-grey md:block">CoolInk Flow · <span className="text-ink-white">{firstName}</span></p></div>
-        <div className="flex items-center gap-2"><ClientHeaderUtilities key={`${unreadMessages}:${unreadNotifications}:${messages[0]?.id}:${notifications[0]?.id}`} messages={messages} notifications={notifications} unreadMessages={unreadMessages} unreadNotifications={unreadNotifications} /><span className="hidden border border-ink-white/20 px-4 py-2.5 sm:block"><ClientLogoutButton /></span></div>
+        <div className="flex items-center gap-2"><ClientHeaderUtilities messages={messages} notifications={notifications} unreadMessages={unreadMessages} unreadNotifications={unreadNotifications} /><span className="hidden border border-ink-white/20 px-4 py-2.5 sm:block"><ClientLogoutButton /></span></div>
       </header>
       <div id="client-workspace" tabIndex={-1} className="client-workspace studio-workspace"><div className="mx-auto w-full max-w-[1280px]">{children}</div></div>
     </div>

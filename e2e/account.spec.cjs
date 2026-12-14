@@ -741,6 +741,23 @@ test("admin login, client card rendering and logout", async ({ page }) => {
   await page.getByRole("button", { name: "ZALOGUJ SIĘ", exact: true }).click();
   await expect(page).toHaveURL(/\/admin$/);
   const queueClient = await prisma.client.findUniqueOrThrow({ where: { email } });
+  const inquiry = await prisma.contactMessage.create({ data: { email, name: "Browser", subject: "Contact " + randomUUID(), message: "Flow request fixture" } });
+  await page.goto("/admin/requests");
+  const card = page.getByRole("article").filter({ hasText: inquiry.subject });
+  await expect(card.getByRole("link", { name: "Projekty klienta" })).toHaveAttribute("href", `/admin/clients/${queueClient.id}?view=projects`);
+  await card.getByRole("button", { name: "Oznacz jako przeczytane" }).click();
+  await expect(card).toHaveCount(0);
+  expect((await prisma.contactMessage.findUniqueOrThrow({ where: { id: inquiry.id } })).isRead).toBe(true);
+  await page.goto("/admin/services");
+  const slotsBefore = await prisma.availableSlot.count();
+  for (const [action, title] of [["Dodaj konsultację", "Konsultacja"], ["Dodaj termin tatuażu", "Wolny termin"]]) {
+    await page.getByRole("button", { name: action, exact: true }).click();
+    const slotDialog = page.getByRole("dialog", { name: title, exact: true });
+    await expect(slotDialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(slotDialog).toHaveCount(0);
+  }
+  expect(await prisma.availableSlot.count()).toBe(slotsBefore);
   const queueProject = await prisma.tattooProject.create({ data: { clientId: queueClient.id, title: "Browser queue dates", description: "Disposable queue regression", status: "awaiting_confirmation" } });
   try {
     const dates = [10, 5].map(days => new Date(Date.now() + days * 86400000));

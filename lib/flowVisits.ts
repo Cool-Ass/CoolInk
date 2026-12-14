@@ -8,7 +8,12 @@ export function visibleVisit(now: Date): Prisma.AppointmentWhereInput {
 export function awaitingVisitDeposit(clientId: string, now: Date): Prisma.AppointmentWhereInput {
   return {
     ...visibleVisit(now),
-    project: { clientId, clientArchivedAt: null, kind: "tattoo", status: { notIn: ["completed", "cancelled"] } },
+    project: {
+      clientId,
+      clientArchivedAt: null,
+      kind: "tattoo",
+      status: { notIn: ["completed", "cancelled"] },
+    },
     endsAt: { gte: now },
     OR: [{ serviceType: null }, { serviceType: "tattoo" }],
     status: { in: ["requested", "proposed", "confirmed"] },
