@@ -23,7 +23,7 @@ export default async function PortalCalendarPage({ searchParams }: { searchParam
   const selectedFlash = flash ? await prisma.portfolioItem.findFirst({ where: { id: flash, published: true, flashEnabled: true, OR: [{ flashUnique: false }, { flashProjects: { none: flashClaimWhere } }] }, select: { id: true, title: true, description: true, imageUrl: true, updatedAt: true, flashEnabled: true, flashUnique: true, flashSize: true, flashPrice: true, flashDurationMinutes: true, flashDepositAmount: true } }) : null;
   if (flash && (!selectedFlash || reschedule)) redirect("/app/portal/flash");
   const [projects, calendar, tattooStyles, rescheduledAppointment, waitlistEntries, consents, content] = await Promise.all([
-    prisma.tattooProject.findMany({ where: { clientId: current.id, clientArchivedAt: null, status: { not: "cancelled" } }, select: { id: true, title: true, kind: true, status: true }, orderBy: { updatedAt: "desc" }, take: 30 }),
+    prisma.tattooProject.findMany({ where: { clientId: current.id, clientArchivedAt: null, kind: "tattoo", status: { notIn: ["completed", "cancelled"] } }, select: { id: true, title: true, kind: true, status: true }, orderBy: { updatedAt: "desc" } }),
     getPublicCalendarData(true),
     getActiveTattooStyleLabels(),
     reschedule ? prisma.appointment.findFirst({ where: { id: reschedule, project: { clientId: current.id, clientArchivedAt: null, status: { notIn: ["completed", "cancelled"] } }, status: { in: ["requested", "proposed", "confirmed"] } }, select: { id: true, startsAt: true, status: true, serviceType: true, project: { select: { kind: true, title: true } } } }) : Promise.resolve(null),

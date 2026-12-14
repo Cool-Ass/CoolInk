@@ -8,7 +8,7 @@ type Message = { id: string; author: string; body: string; createdAt: string; re
 type Conversation = { id: string; title: string; kind: string; projectId?: string; apiPath?: string; messages: Message[] };
 
 export default function ClientConversationInbox({ conversations, initialProjectId }: { conversations: Conversation[]; initialProjectId?: string }) {
-  const [selectedId, setSelectedId] = useState(() => conversations.find(item => item.projectId === initialProjectId)?.id ?? conversations[0]?.id ?? "");
+  const [selectedId, setSelectedId] = useState(() => conversations.find(item => item.id === initialProjectId)?.id ?? conversations[0]?.id ?? "");
   const selected = conversations.find((item) => item.id === selectedId) ?? conversations[0];
   if (!selected) return <EmptyState title="Nie masz jeszcze rozmów" description="Rozmowa pojawi się po utworzeniu projektu albo po pierwszej wiadomości od studia." />;
 

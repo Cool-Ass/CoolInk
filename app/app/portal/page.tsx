@@ -50,7 +50,10 @@ export default async function ClientPortalPage({ searchParams }: { searchParams:
       key: `proposal-${visit.id}`, icon: CalendarDays, title: "Odpowiedz na propozycję terminu", detail: `${visit.project.title} · ${formatCoolinkDateTime(visit.startsAt)}`, href: `/app/portal/projects?project=${visit.projectId}&appointment=${visit.id}`, cta: "Sprawdź termin",
     })),
     ...projects.filter(project => project.status === "awaiting_client").map(project => ({
-      key: `project-${project.id}`, icon: MessageCircle, title: "Uzupełnij informacje dla studia", detail: project.title, href: `/app/portal/projects?project=${project.id}`, cta: "Otwórz tatuaż",
+      key: `project-${project.id}`, icon: MessageCircle, title: "Uzupełnij informacje dla studia", detail: project.title, href: `/app/portal/messages?project=${project.id}`, cta: "Otwórz rozmowę",
+    })),
+    ...activeVisits.filter(visit => visit.status === "confirmed" && visit.confirmationRequestedAt && !visit.clientConfirmedAt).map(visit => ({
+      key: `attendance-${visit.id}`, icon: CalendarDays, title: "Potwierdź obecność na wizycie", detail: `${visit.project.title} · ${formatCoolinkDateTime(visit.startsAt)}`, href: `/app/portal/projects?project=${visit.projectId}&appointment=${visit.id}`, cta: "Potwierdź obecność",
     })),
     ...pendingDeposits.map(visit => ({
       key: `deposit-${visit.id}`, icon: Wallet, title: "Sprawdź zadatek do wpłaty", detail: `${visit.project.title} · ${formatCoolinkDateTime(visit.startsAt)}`, href: `#deposit-${visit.id}`, cta: "Dane do wpłaty",
@@ -74,9 +77,9 @@ export default async function ClientPortalPage({ searchParams }: { searchParams:
         <div><p className="studio-eyebrow">TWÓJ NASTĘPNY KROK</p><h2 id="client-tasks-title" className="mt-1 text-xl font-semibold">Do zrobienia</h2></div>
         <span className="rounded-full border border-ink-gold/30 bg-ink-gold/10 px-3 py-1 text-xs font-semibold text-ink-gold">{tasks.length}</span>
       </div>
-      {tasks.length ? <ul className="space-y-2">{tasks.map(({ key, icon: Icon, title, detail, href, cta }) => <li key={key}><Link href={href} className="flex flex-wrap items-center gap-3 rounded-xl border border-ink-white/10 p-3 hover:border-ink-gold/50">
+      {tasks.length ? <ul className="space-y-2">{tasks.map(({ key, icon: Icon, title, detail, href, cta }, index) => <li key={key}><Link href={href} className={`flex flex-wrap items-center gap-3 rounded-xl border p-3 hover:border-ink-gold/50 ${index === 0 ? "border-ink-gold/50 bg-ink-gold/10" : "border-ink-white/10"}`}>
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-ink-gold/10 text-ink-gold"><Icon aria-hidden className="h-5 w-5" /></span>
-        <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{title}</span><span className="mt-1 block break-words text-xs text-ink-grey">{detail}</span></span>
+        <span className="min-w-0 flex-1">{index === 0 && <span className="mb-1 block text-xs font-semibold text-ink-gold">Zacznij tutaj</span>}<span className="block text-sm font-medium">{title}</span><span className="mt-1 block break-words text-xs text-ink-grey">{detail}</span></span>
         <span className="flex min-h-10 items-center gap-1 text-xs font-semibold text-ink-gold">{cta}<ArrowUpRight aria-hidden className="h-4 w-4" /></span>
       </Link></li>)}</ul> : <p className="flex items-center gap-2 text-sm text-ink-grey"><CheckCircle2 aria-hidden className="h-5 w-5 shrink-0 text-emerald-400" />Na ten moment nie masz nic do zrobienia.</p>}
       {waiting.length > 0 && <div className="border-t border-ink-white/10 pt-3"><h3 className="flex items-center gap-2 text-sm font-semibold text-ink-grey"><Clock3 aria-hidden className="h-4 w-4" />Czekasz na studio · {waiting.length}</h3><ul className="mt-2 space-y-2">{waiting.map(visit => <li key={visit.id}><Link className="block rounded-lg px-2 py-2 text-sm hover:bg-ink-white/5" href={`/app/portal/projects?project=${visit.projectId}&appointment=${visit.id}`}>{visit.project.title}<span className="mt-1 block text-xs text-ink-grey">Prośba o termin · {formatCoolinkDateTime(visit.startsAt)}</span></Link></li>)}</ul></div>}

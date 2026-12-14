@@ -81,7 +81,10 @@ export default function ProjectChat({
             const reading = document.visibilityState === "visible" && document.hasFocus() && stream && stream.bottom > 0 && stream.top < window.innerHeight;
             const state = reading ? "read" : "delivered";
             const ids = incoming.filter((message: Message) => state === "read" ? !message.readAt : !message.deliveredAt).map((message: Message) => message.id);
-            if (ids.length) await fetch(api, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ state, ids }), signal });
+            if (ids.length) {
+              const receipt = await fetch(api, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ state, ids }), signal });
+              if (receipt.ok && state === "read") window.dispatchEvent(new Event("coolink:messages-read"));
+            }
           }
         }
     }

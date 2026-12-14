@@ -222,6 +222,7 @@ test("client login, own project navigation and logout", async ({ page }) => {
   await page.goto(`/app/portal/projects?project=${project.id}`);
   await expect(page.getByRole("link", { name: "Umów kolejną sesję", exact: true })).toHaveAttribute("href", `/app/portal/calendar?project=${project.id}`);
   await page.getByRole("link", { name: "Rozmowa o projekcie", exact: true }).click();
+  await expect(page).toHaveURL(`http://127.0.0.1:3120/app/portal/messages?project=${project.id}`);
   await expect(page.getByRole("heading", { name: projectTitle, exact: true })).toBeVisible();
   await page.goto(`/app/portal/projects?project=${project.id}`);
   // Measure authenticated chat reads without persisting bodies, IDs or sessions.
@@ -341,8 +342,12 @@ test("waitlist concurrent offers, acceptance, leaving and archived project safet
     await clientPage.getByLabel("HASŁO", { exact: true }).fill(password);
     await clientPage.getByRole("button", { name: "WEJDŹ DO KONTA", exact: true }).click();
     await expect(clientPage).toHaveURL(/\/app\/portal/);
-    const accepted = await clientPage.evaluate(async id => (await fetch(`/api/client/appointments/${id}/response`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ response: "accept" }) })).status, offered.offeredAppointmentId);
-    expect(accepted).toBe(200);
+    await clientPage.goto(`http://127.0.0.1:3120/app/portal/projects?project=${project.id}&appointment=${offered.offeredAppointmentId}`);
+    await clientPage.getByRole("button", { name: "AKCEPTUJĘ TERMIN", exact: true }).click();
+    await clientPage.getByRole("dialog", { name: "Potwierdź akcję", exact: true }).getByRole("button", { name: "Potwierdź", exact: true }).click();
+    const acceptedVisit = clientPage.getByRole("dialog", { name: "Szczegóły wizyty", exact: true });
+    await expect(acceptedVisit.getByRole("link", { name: "DODAJ DO KALENDARZA", exact: true })).toBeVisible();
+    await expect(clientPage.getByRole("button", { name: "AKCEPTUJĘ TERMIN", exact: true })).toHaveCount(0);
     expect((await prisma.waitlistEntry.findUniqueOrThrow({ where: { id: entry.id } })).status).toBe("booked");
     const left = await clientPage.evaluate(async id => (await fetch("/api/client/waitlist", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) })).status, entry.id);
     expect(left).toBe(200);
@@ -376,8 +381,13 @@ test("visit deposits, explicit legacy assignment and editable client instruction
   await page.getByLabel("HASŁO", { exact: true }).fill(password);
   await page.getByRole("button", { name: "ZALOGUJ SIĘ", exact: true }).click();
   await expect(page).toHaveURL(/\/admin$/);
-  await page.goto(`/admin/calendar?appointment=${first.id}`);
-  await page.getByRole("button", { name: "Zakończ / rozlicz", exact: true }).click();
+  await page.goto("/admin/requests?q=Visit+deposit+fixture");
+  const legacyCard = page.locator("article").filter({ hasText: "Visit deposit fixture" });
+  await expect(legacyCard.getByText(/wymaga przypisania do właściwej sesji/)).toBeVisible();
+  const assignments = legacyCard.getByRole("link", { name: /^Sprawdź przypisanie/ });
+  await expect(assignments).toHaveCount(2);
+  await expect(assignments.first()).toHaveAttribute("href", `/admin/calendar?appointment=${first.id}&action=settlement`);
+  await assignments.first().click();
   await page.getByRole("button", { name: "Przypisz do tej wizyty", exact: true }).click();
   await page.getByRole("dialog", { name: "Potwierdź akcję", exact: true }).getByRole("button", { name: "Potwierdź", exact: true }).click();
   await expect.poll(async () => (await prisma.tattooProject.findUniqueOrThrow({ where: { id: project.id } })).depositAssignedAppointmentId).toBe(first.id);
@@ -1149,4 +1159,40 @@ test("voucher issuance, focused booking, automatic settlement and truthful messa
     await adminPage.goto("/admin/settings?category=payments");
     await expect(adminPage.getByRole("link", { name: /Vouchery/ }).first()).toBeVisible();
   } finally { await adminContext.close(); }
+});
+
+test("team role changes revoke old sessions, preserve owners and audit the change", async ({ page, browser }) => {
+  const ownerId = await loginFeatureAdmin(page);
+  const member = await prisma.adminUser.create({ data: { email: `team-${randomUUID()}@example.com`, name: `Team fixture ${randomUUID()}`, role: "manager", passwordHash: await bcrypt.hash(password, 12) } });
+  featureAdminIds.push(member.id);
+  const context = await browser.newContext();
+  try {
+    const memberPage = await context.newPage();
+    await memberPage.goto("http://127.0.0.1:3120/admin/login");
+    await memberPage.getByLabel("EMAIL", { exact: true }).fill(member.email);
+    await memberPage.getByLabel("HASŁO", { exact: true }).fill(password);
+    await memberPage.getByRole("button", { name: "ZALOGUJ SIĘ", exact: true }).click();
+    await expect(memberPage).toHaveURL(/\/admin$/);
+    expect((await memberPage.request.get("http://127.0.0.1:3120/admin/finance")).status()).toBe(200);
+    await memberPage.goto("http://127.0.0.1:3120/admin/team");
+    await expect(memberPage).toHaveURL(/\/admin\?access=denied/);
+    const forbiddenChange = await memberPage.evaluate(async id => (await fetch(`/api/admin/team/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role: "owner", expectedUpdatedAt: new Date().toISOString() }) })).status, member.id);
+    expect(forbiddenChange).toBe(403);
+    await page.goto("/admin/team");
+    const card = page.getByRole("article").filter({ hasText: member.email });
+    await card.getByRole("button", { name: "Zmień rolę", exact: true }).click();
+    await page.getByRole("dialog", { name: "Zmień rolę w zespole" }).getByLabel("Rola", { exact: true }).selectOption("artist");
+    await page.getByRole("button", { name: "Zapisz rolę", exact: true }).click();
+    await page.getByRole("dialog", { name: "Potwierdź akcję", exact: true }).getByRole("button", { name: "Potwierdź", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Rola zapisana" })).toBeVisible();
+    await expect(card).toContainText("Artysta");
+    const updated = await prisma.adminUser.findUniqueOrThrow({ where: { id: member.id } });
+    expect(updated.role).toBe("artist"); expect(updated.sessionVersion).toBe(member.sessionVersion + 1);
+    expect(await prisma.adminAuditLog.count({ where: { action: "team.role_changed", adminUserId: ownerId, targetId: member.id } })).toBe(1);
+    expect((await memberPage.request.get("http://127.0.0.1:3120/api/admin/google-calendar/status")).status()).toBe(401);
+    await memberPage.goto("http://127.0.0.1:3120/admin/finance");
+    await expect(memberPage).toHaveURL(/\/admin\/login/);
+    const selfChange = await page.evaluate(async ({ id, version }) => (await fetch(`/api/admin/team/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role: "artist", expectedUpdatedAt: version }) })).status, { id: ownerId, version: updated.updatedAt.toISOString() });
+    expect(selfChange).toBe(409);
+  } finally { await context.close(); }
 });

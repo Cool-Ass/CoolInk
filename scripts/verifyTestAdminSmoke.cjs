@@ -73,7 +73,7 @@ async function main() {
       assert(answers.response.status === 200 && JSON.parse(answers.body).responses[0].answers.question === "Tak", "document answers unavailable to admin");
     } finally { await prisma.studioDocument.delete({ where: { id: formDocument.id } }); }
 
-    for (const path of ["/admin", "/admin/clients", `/admin/clients/${client.id}`, "/admin/calendar", "/admin/documents", "/admin/statistics", "/admin/settings"]) {
+    for (const path of ["/admin", "/admin/clients", `/admin/clients/${client.id}`, "/admin/calendar", "/admin/documents", "/admin/statistics", "/admin/settings", "/admin/requests", "/admin/projects", "/admin/finance", "/admin/team", "/admin/aftercare", "/admin/waitlist", "/admin/marketing", "/admin/vouchers", "/admin/inventory"]) {
       const page = await call(path, {}, cookie);
       assert(page.response.status === 200, `${path} returned ${page.response.status}`);
     }

@@ -120,6 +120,10 @@ async function main() {
     assert(otherVisits.response.status === 200 && !otherVisits.body.includes("RLS project A"), "visits view leaked another client project");
     const payments = await call("/app/portal/payments", {}, b.cookie);
     assert(payments.response.status === 200 && payments.body.includes("Płatności") && !payments.body.includes("RLS project A"), "payments view failed or leaked another client project");
+    for (const path of [`/app/portal/messages?project=${projectA}`, `/app/portal/calendar?project=${projectA}`, `/app/portal/calendar?reschedule=${proposedA.id}`]) {
+      const foreign = await call(path, {}, b.cookie);
+      assert(foreign.response.status === 200 && !foreign.body.includes("RLS project A"), "Flow project context leaked another client project");
+    }
     console.log("PASS: contact security, client registration/login, same-e-mail admin/client isolation, profile, projects, proposal accept/reject, notifications, documents, ICS, Google Calendar link restrictions and A/B endpoint isolation.");
   } finally {
     if (contactMessageId) await prisma.contactMessage.delete({ where: { id: contactMessageId } }).catch(() => null);

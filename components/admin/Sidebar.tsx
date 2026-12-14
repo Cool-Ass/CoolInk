@@ -13,7 +13,8 @@ export const ADMIN_SECTIONS = [
     links: [
       { href: "/admin", label: "Dziś", icon: LayoutDashboard, exact: true },
       { href: "/admin/calendar", label: "Kalendarz", icon: CalendarDays },
-      { href: "/admin/projects", label: "Zgłoszenia i projekty", icon: FolderKanban },
+      { href: "/admin/requests", label: "Zgłoszenia", icon: MessageSquare },
+      { href: "/admin/projects", label: "Projekty", icon: FolderKanban },
       { href: "/admin/clients", label: "Klienci", icon: Users },
       { href: "/admin/messages", label: "Skrzynka", icon: MessageSquare },
       { href: "/admin/assistant", label: "Asystent AI", icon: MessageSquare },
@@ -30,10 +31,10 @@ export const ADMIN_SECTIONS = [
       { href: "/admin/media", label: "Biblioteka mediów", icon: LibraryBig, roles: ["owner", "manager"] },
     ],
   },
-  { label: "NARZĘDZIA", links: [{ href: "/admin/waitlist", label: "Lista rezerwowa", icon: CalendarClock }, { href: "/admin/statistics", label: "Statystyki", icon: BarChart3, roles: ["owner", "manager"] }, { href: "/admin/inventory", label: "Magazyn", icon: PackageOpen, roles: ["owner", "manager"] }, { href: "/admin/documents", label: "Dokumenty", icon: FileText }, { href: "/admin/announcements", label: "Komunikaty", icon: Megaphone, roles: ["owner", "manager"] }] },
+  { label: "NARZĘDZIA", links: [{ href: "/admin/aftercare", label: "Opieka po sesji", icon: Users }, { href: "/admin/waitlist", label: "Lista rezerwowa", icon: CalendarClock }, { href: "/admin/statistics", label: "Statystyki", icon: BarChart3, roles: ["owner", "manager"] }, { href: "/admin/inventory", label: "Magazyn", icon: PackageOpen, roles: ["owner", "manager"] }, { href: "/admin/documents", label: "Dokumenty", icon: FileText }, { href: "/admin/announcements", label: "Komunikaty", icon: Megaphone, roles: ["owner", "manager"] }] },
   {
     label: "USTAWIENIA",
-    links: [{ href: "/admin/settings", label: "Ustawienia ogólne", icon: Settings, roles: ["owner"] }, { href: "/admin/settings?category=security", label: "Ustawienia ogólne", icon: Settings, roles: ["manager", "artist", "receptionist"] }],
+    links: [{ href: "/admin/team", label: "Zespół", icon: Users, roles: ["owner"] }, { href: "/admin/settings", label: "Ustawienia ogólne", icon: Settings, roles: ["owner"] }, { href: "/admin/settings?category=security", label: "Ustawienia ogólne", icon: Settings, roles: ["manager", "artist", "receptionist"] }],
   },
 ] as const;
 

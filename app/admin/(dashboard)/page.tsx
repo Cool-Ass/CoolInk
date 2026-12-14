@@ -63,7 +63,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       { label: "Oczekujące", value: waitingCount, icon: Clock3 },
       { label: "Rozmowy do odpowiedzi", value: actions.filter(a => a.group === "messages").length, icon: MessageCircle },
     ].map(({ label, value, icon: Icon }) => <div key={label} className="rounded-xl border border-ink-white/10 bg-ink-charcoal p-4"><Icon aria-hidden size={19} className="text-ink-gold" /><p className="mt-3 text-2xl font-semibold tabular-nums">{value}</p><p className="mt-1 text-xs text-ink-grey">{label}</p></div>)}</div>
-    {admin.role === "owner" && <Link href="/admin/settings#system-health" className="self-end text-xs text-ink-grey hover:text-ink-gold">Stan systemu →</Link>}
+    {admin.role === "owner" && <Link href="/admin/settings?category=security&section=system-health" className="self-end text-xs text-ink-grey hover:text-ink-gold">Stan systemu →</Link>}
     <AdminSections scope="dashboard" initial={layout} masonry sections={[
       { id: "today", title: "Plan dnia", content: visits(today, "Brak wizyt na dziś.") },
       { id: "actions", title: "Do zrobienia", content: <StudioActionQueue items={ordered.map(item => ({ ...item, visitAt: item.visitAt?.toISOString(), dueAt: item.dueAt?.toISOString(), receivedAt: item.receivedAt?.toISOString() }))} /> },
