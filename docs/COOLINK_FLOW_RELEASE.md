@@ -27,7 +27,7 @@ Release scope: translate the actual interactive INKFLOW prototype into the exist
 No merge until all release scope is verified, no unresolved blocking errors, main base compatible. After merge, check exact merge SHA, actual Vercel production deployment and domain coolinktattoo.studio; smoke-check read-only routes. Report only completed verified production or a blocker requiring owner input.
 
 ## Verification and release record
-The implementation and regression checks below cover the final application code in `9626ac8`. Every later change must pass the same checks before merge. The [release record in PR #72](https://github.com/Cool-Ass/CoolInk/pull/72) tracks the final head SHA, both previews, the exact merge commit, its CI run and the live domain verification. This avoids claiming a production deployment in a pre-merge commit.
+The implementation and regression checks below cover the workflows in `9626ac8`. Every later change must pass the same checks before merge. The [release record in PR #72](https://github.com/Cool-Ass/CoolInk/pull/72) tracks the final head SHA, both previews, the exact merge commit, its CI run and the live domain verification. This avoids claiming a production deployment in a pre-merge commit.
 
 ## Flow release inventory for PR #72
 
@@ -53,6 +53,8 @@ All paths below refer to live workflows. The browser suite uses disposable data 
 - `9626ac8` added contact form triage, publication hours for tattoo sessions and consultations, Flash identification and read-counter refresh. [Quality and security](https://github.com/Cool-Ass/CoolInk/actions/runs/49410407302) passed all three jobs including 722 tests in 123 files, 32 desktop/mobile cases, 42-table isolation checks, HTTP authorization, CodeQL, Gitleaks and concurrent backup verification. Lint had 21 existing warnings and zero errors.
 - [cool-ink](https://vercel.com/cool-ass/cool-ink/8Wa1BrnnaVBrLuamUYReaLJswrU2) and [cool-ink-build](https://vercel.com/cool-ass/cool-ink-build/DKik6WpLEACvKMsH7FMYoMAyZcvy) both showed Ready and the exact application commit `9626ac8002ea164fcd1df5e66e089115cb2b94ba`. Through Vercel SSO, both displayed the client login and redirected anonymous studio access to the admin login.
 - The lockfile refresh addresses development-only advisories in Vite, Vitest and the TypeScript ESLint chain. Production package records were compared and are unchanged. The full npm audit returned zero findings.
+
+- Follow-up to [CI on the refreshed lockfile](https://github.com/Cool-Ass/CoolInk/actions/runs/49411816439) — the jobs succeeded, but GitHub code review reported incomplete email escaping. `lib/contactEmail.ts` now validates a single recipient and encodes the two parts individually for CRM, requests and messages. `tests/contactEmail.test.ts` covers separators, query characters, Unicode and control characters. The final job and deployment references are kept in PR #72.
 
 ## Earlier implementation notes
 

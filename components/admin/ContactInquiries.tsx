@@ -1,5 +1,6 @@
 "use client";
 
+import { contactEmailHref } from "@/lib/contactEmail";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -18,6 +19,7 @@ type Inquiry = {
 
 function InquiryCard({ inquiry }: { inquiry: Inquiry }) {
   const router = useRouter();
+  const emailHref = contactEmailHref(inquiry.email);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
 
@@ -52,12 +54,7 @@ function InquiryCard({ inquiry }: { inquiry: Inquiry }) {
       </p>
       <p className="whitespace-pre-wrap text-sm text-ink-grey">{inquiry.message}</p>
       <div className="flex flex-wrap gap-2">
-        <a
-          className="studio-secondary-link"
-          href={`mailto:${encodeURIComponent(inquiry.email).replace("%40", "@")}`}
-        >
-          Napisz e-mail
-        </a>
+        {emailHref && <a className="studio-secondary-link" href={emailHref}>Napisz e-mail</a>}
         {inquiry.clientId ? (
           <Link
             className="studio-secondary-link"

@@ -1,5 +1,6 @@
 "use client";
 
+import { contactEmailHref } from "@/lib/contactEmail";
 import Link from "next/link";
 import AdminSections from "@/components/admin/AdminSections";
 import type { SectionLayout } from "@/lib/adminSectionLayout";
@@ -317,7 +318,7 @@ export default function ClientWorkspace({
                       <p className="text-[10px] tracking-widest text-ink-gold">DANE KLIENTA</p>
                       <a
                         className="mt-2 block break-all py-2 text-sm text-ink-gold underline"
-                        href={`mailto:${encodeURIComponent(client.email).replace("%40", "@")}`}
+                        href={contactEmailHref(client.email)}
                       >
                         {client.email}
                       </a>
