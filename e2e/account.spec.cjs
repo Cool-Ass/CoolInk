@@ -144,6 +144,13 @@ test("client login, own project navigation and logout", async ({ page }) => {
   const depositVisit = await prisma.appointment.create({ data: { projectId: project.id, startsAt: new Date("2030-01-08T10:00:00Z"), endsAt: new Date("2030-01-08T11:00:00Z"), status: "confirmed", depositStatus: "awaiting", depositAmount: 300 } });
   const sibling = await prisma.appointment.create({ data: { projectId: project.id, startsAt: new Date("2030-01-09T10:00:00Z"), endsAt: new Date("2030-01-09T11:00:00Z"), status: "confirmed", depositStatus: "paid", depositAmount: 500 } });
   await page.goto("/app/portal");
+  await expect(page.getByRole("region", { name: "Twój następny krok" })).toContainText("Sprawdź zadatek");
+  await page.getByRole("button", { name: "Szukaj w systemie" }).click();
+  const search = page.getByRole("dialog", { name: "Szukaj w swoim koncie" });
+  await search.getByRole("searchbox").fill(projectTitle);
+  await expect(search.getByRole("link")).toHaveAttribute("href", "/app/portal/projects?project=" + project.id);
+  await page.keyboard.press("Escape");
+  await expect(search).toHaveCount(0);
   const upcoming = page.getByRole("region", { name: "Nadchodzące wizyty", exact: true });
   const upcomingSessions = upcoming.getByRole("link").filter({ hasText: projectTitle });
   await expect(upcomingSessions).toHaveCount(2);
@@ -740,9 +747,23 @@ test("admin login, client card rendering and logout", async ({ page }) => {
   await page.getByLabel("HASŁO", { exact: true }).fill(password);
   await page.getByRole("button", { name: "ZALOGUJ SIĘ", exact: true }).click();
   await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.locator(".flow-metrics > a")).toHaveCount(4);
+  if (test.info().project.name === "mobile") {
+    const dock = page.getByRole("navigation", { name: "Główna nawigacja studia" });
+    await expect(dock.getByRole("link")).toHaveCount(4);
+    await dock.getByRole("button", { name: "WIĘCEJ" }).click();
+    await expect(page.getByRole("dialog").getByRole("link", { name: "Zespół" })).toBeVisible();
+    await page.keyboard.press("Escape");
+  }
+  await page.getByRole("link", { name: "Nowa wizyta", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Projekt i wizyta" })).toBeVisible();
+  await page.keyboard.press("Escape");
   const queueClient = await prisma.client.findUniqueOrThrow({ where: { email } });
   const inquiry = await prisma.contactMessage.create({ data: { email, name: "Browser", subject: "Contact " + randomUUID(), message: "Flow request fixture" } });
   await page.goto("/admin/requests");
+  await page.getByRole("navigation", {name: "Filtry zgłoszeń"}).getByRole("link", {name: "Formularze"}).click();
+  await expect(page).toHaveURL(/filter=contact/);
+  await expect(page.locator(".flow-request")).toHaveCount(0);
   const card = page.getByRole("article").filter({ hasText: inquiry.subject });
   await expect(card.getByRole("link", { name: "Projekty klienta" })).toHaveAttribute("href", `/admin/clients/${queueClient.id}?view=projects`);
   await card.getByRole("button", { name: "Oznacz jako przeczytane" }).click();
