@@ -12,7 +12,8 @@ import { readPrivacyReview, publicPrivacyStatus } from "@/lib/privacyReview";
 
 export const dynamic = "force-dynamic";
 
-export default async function ClientsPage() {
+export default async function ClientsPage({ searchParams }: { searchParams?: Promise<{ action?: string }> } = {}) {
+  const create = (await searchParams)?.action === "new";
   const admin = await getCurrentAdmin();
   const canReviewPrivacy = Boolean(admin && hasAdminPermission(admin.role, "clients.delete"));
   const [clients, deletionRequests] = await Promise.all([
@@ -23,7 +24,7 @@ export default async function ClientsPage() {
   const stamps = new Map(stampTotals.map((item) => [item.clientId, Math.max(0, item._sum.stamps ?? 0)]));
   const evaluatedAt = new Date();
   return <div className="studio-page">
-    <div className="flex flex-wrap items-center justify-between gap-4"><div><p className="studio-eyebrow">CRM · {clients.length} KLIENTÓW</p><h1 className="studio-page-title">Klienci i projekty</h1><p className="studio-page-description">Centralna baza klientów, projektów, wizyt, wpłat i historii kontaktu.</p></div><NewClientForm /></div>
+    <div className="flex flex-wrap items-center justify-between gap-4"><div><p className="studio-eyebrow">CRM · {clients.length} KLIENTÓW</p><h1 className="studio-page-title">Klienci i projekty</h1><p className="studio-page-description">Centralna baza klientów, projektów, wizyt, wpłat i historii kontaktu.</p></div><NewClientForm key={String(create)} initiallyOpen={create} /></div>
     {deletionRequests.length > 0 && <section id="privacy-requests" className="rounded-xl border border-red-400/40 bg-red-500/5 p-3">
       <p className="text-[10px] tracking-[.14em] text-red-300">WNIOSKI DOTYCZĄCE DANYCH · {deletionRequests.length}</p>
       <h2 className="mt-1 text-lg font-semibold">Prośby o usunięcie konta</h2>
