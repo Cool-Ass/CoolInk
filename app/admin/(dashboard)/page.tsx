@@ -293,7 +293,16 @@ export default async function DashboardPage({
             <b>{fullName(visit.project.client)}</b>
             <small>{visit.project.title}</small>
           </span>
-          <StatusBadge status={visit.status} />
+          <StatusBadge status={visit.status}>
+            {
+              {
+                requested: "Do decyzji",
+                proposed: "Propozycja",
+                confirmed: "Potwierdzona",
+                completed: "Zakończona",
+              }[visit.status]
+            }
+          </StatusBadge>
         </Link>
       ))}
       {!items.length && <p className="flow-empty">{empty}</p>}
@@ -310,7 +319,7 @@ export default async function DashboardPage({
     {
       label: "Nowe zgłoszenia",
       value: newRequests,
-      hint: "Projekty i formularze kontaktowe",
+      hint: "Do rozpatrzenia",
       href: "/admin/requests?filter=new",
       icon: Inbox,
     },
@@ -326,13 +335,16 @@ export default async function DashboardPage({
           label: "Do zrobienia",
           value: active.length,
           hint: `Oczekujące · ${waiting.length}`,
-          href: "#dashboard-actions",
+          href:
+            layout.hidden.includes("actions") || layout.collapsed.includes("actions")
+              ? undefined
+              : "#dashboard-actions",
           icon: Clock3,
         },
     {
       label: "Aktywne projekty",
       value: counts.reduce((sum, row) => sum + row._count, 0),
-      hint: "Od zgłoszenia do ostatniej sesji",
+      hint: "W realizacji i w ustaleniach",
       href: "/admin/projects",
       icon: Folder,
     },
@@ -353,32 +365,54 @@ export default async function DashboardPage({
           Twoja rola nie ma dostępu do tego obszaru.
         </p>
       )}
-      <header className="flow-pagehead">
-        <div>
-          <p className="studio-eyebrow">
-            {formatCoolinkDateTime(now, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
-          </p>
-          <h1 className="studio-page-title">Dzień dobry{firstName ? ", " + firstName : ""}.</h1>
-          <p className="studio-page-description">Twój plan dnia i sprawy, które wymagają decyzji.</p>
-        </div>
-        <Link href="/admin/calendar?action=new" className="studio-primary-link">
-          <Plus size={17} aria-hidden />
-          Nowa wizyta
-        </Link>
-      </header>
-      <div className="flow-metrics" aria-label="Podsumowanie studia">
-        {metrics.map(({ label, value, hint, href, icon: Icon }) => (
-          <Link key={label} href={href} className="studio-panel flow-metric">
-            <span>
-              {label}
-              <Icon size={19} aria-hidden />
-            </span>
-            <strong>{value}</strong>
-            <small>{hint}</small>
-          </Link>
-        ))}
-      </div>
       <AdminSections
+        dashboard={{
+          heading: (
+            <div>
+              <p className="studio-eyebrow">
+                {formatCoolinkDateTime(now, {
+                  weekday: "long",
+                  day: "numeric",
+                  month: "long",
+                  year: "numeric",
+                })}
+              </p>
+              <h1 className="studio-page-title">Dzień dobry{firstName ? ", " + firstName : ""}.</h1>
+              <p className="studio-page-description">Twój plan dnia i sprawy, które wymagają decyzji.</p>
+            </div>
+          ),
+          primary: (
+            <Link href="/admin/calendar?action=new" className="studio-primary-link">
+              <Plus size={17} aria-hidden />
+              Nowa wizyta
+            </Link>
+          ),
+          summary: (
+            <div className="flow-metrics" aria-label="Podsumowanie studia">
+              {metrics.map(({ label, value, hint, href, icon: Icon }) => {
+                const detail = (
+                  <>
+                    <span>
+                      {label}
+                      <Icon size={19} aria-hidden />
+                    </span>
+                    <strong>{value}</strong>
+                    <small>{hint}</small>
+                  </>
+                );
+                return href ? (
+                  <Link key={label} href={href} className="studio-panel flow-metric">
+                    {detail}
+                  </Link>
+                ) : (
+                  <div key={label} className="studio-panel flow-metric">
+                    {detail}
+                  </div>
+                );
+              })}
+            </div>
+          ),
+        }}
         scope="dashboard"
         initial={layout}
         masonry

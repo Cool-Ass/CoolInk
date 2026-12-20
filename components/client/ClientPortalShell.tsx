@@ -168,7 +168,7 @@ export default function ClientPortalShell({
           <label className="flex items-center gap-2">
             <Search size={18} />
             <input
-              autoFocus
+              data-initial-focus
               className="studio-input w-full"
               type="search"
               value={search}

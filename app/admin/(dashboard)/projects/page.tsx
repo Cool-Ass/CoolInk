@@ -185,7 +185,7 @@ export default async function FlowProjectsPage({
             className="studio-input !w-auto max-w-full"
             name="q"
             aria-label="Szukaj projektu lub klienta"
-            placeholder="Szukaj projektu lub klienta"
+            placeholder="Projekt lub klient"
             defaultValue={q}
           />
           <button className="studio-secondary-link" type="submit">
@@ -204,12 +204,15 @@ export default async function FlowProjectsPage({
               {label}
             </Link>
           ))}
+          {showContacts && !contacts.length && filter !== "contact" && (
+            <Link href="/admin/messages#contact-history">Historia zapytań</Link>
+          )}
           <Link className="ml-auto" href="/admin/clients">
             Klienci →
           </Link>
         </nav>
       )}
-      {showContacts && (
+      {showContacts && (contacts.length > 0 || filter === "contact") && (
         <ContactInquiries
           inquiries={contacts.map((item) => ({
             ...item,
@@ -283,7 +286,7 @@ export default async function FlowProjectsPage({
                       {project.clientArchivedAt && (
                         <p className="mt-2 text-xs text-ink-grey">W archiwum klienta</p>
                       )}
-                      {project.kind === "tattoo" && (
+                      {project.kind === "tattoo" && (!inbox || finished > 0) && (
                         <SessionProgress project={project} completed={finished} />
                       )}
                       {canManageFinance && project.estimatedPrice != null && (
@@ -385,7 +388,7 @@ export default async function FlowProjectsPage({
                         Wizyta · {formatCoolinkDateTime(next.startsAt)}
                       </Link>
                     )}
-                    <div className="mt-3 flex flex-wrap gap-2">
+                    <div className={inbox ? "flow-request-tools" : "mt-3 flex flex-wrap gap-2"}>
                       <Link
                         className="studio-secondary-link"
                         href={`${flowProjectHref(project.clientId, project.id)}&action=inspirations`}
