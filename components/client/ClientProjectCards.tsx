@@ -11,6 +11,7 @@ import Link from "next/link";
 import { ImagePlus, LoaderCircle, Pencil, Archive, ArchiveRestore } from "lucide-react";
 import AppModal from "@/components/ui/AppModal";
 import StatusBadge from "@/components/ui/StatusBadge";
+import SessionProgress from "@/components/ui/SessionProgress";
 import InspirationPreview from "@/components/client/InspirationPreview";
 import ClientAppointmentModal from "@/components/client/ClientAppointmentModal";
 import ConfirmModal from "@/components/ui/ConfirmModal";
@@ -208,7 +209,7 @@ export default function ClientProjectCards({
       {visibleProjects.length === 0 ? (
         <div className="mt-4 border border-dashed border-ink-white/15 px-4 py-5"><p className="text-sm text-ink-white">Nie masz jeszcze projektu.</p><p className="mt-1 text-xs leading-relaxed text-ink-grey">Wybierz wolny termin w kalendarzu. Utworzysz i opiszesz nowy projekt albo dodasz wizytę do istniejącego.</p></div>
       ) : (
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {visibleProjects.map((project) => {
             const previewSource = imageSource(project.images[0]?.url);
             return <article key={project.id} className="studio-panel relative overflow-hidden p-0 transition-colors hover:border-ink-gold">
@@ -225,7 +226,7 @@ export default function ClientProjectCards({
                   className="aspect-[16/9] max-h-44 w-full object-cover"
                 />
               )}
-              <div className="p-3 pr-10">
+              <div className="p-4 pr-11">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">{project.kind === "consultation" && <span className="mb-1 inline-block border border-blue-400/40 px-1.5 py-0.5 text-[9px] text-blue-200">KONSULTACJA</span>}<h3 className="truncate font-display text-lg">{project.title}</h3></div>
                   <StatusBadge status={project.status}>{clientProjectStage(project.status)}</StatusBadge>
@@ -233,6 +234,7 @@ export default function ClientProjectCards({
                 <p className="mt-1.5 line-clamp-1 text-[11px] text-ink-grey">
                   {project.next}
                 </p>
+                {project.kind === "tattoo" && <SessionProgress project={project} completed={project.appointments.filter(visit => visit.status === "completed" && (!visit.serviceType || visit.serviceType === "tattoo")).length}/>}
                 {!archivedView && project.appointments.some(visit => blikDepositDetails({ ...visit, projectKind: project.kind, projectStatus: project.status }, depositInstructions)) && <p className="mt-2 text-xs font-medium text-ink-gold">Zadatek do wpłaty · sprawdź szczegóły wizyty →</p>}
                 <p className="mt-2 text-[10px] text-ink-gold">
                   {project.appointments.length}{" "}
