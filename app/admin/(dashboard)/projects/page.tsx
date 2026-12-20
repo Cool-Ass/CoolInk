@@ -7,6 +7,9 @@ import { formatCoolinkDateTime } from "@/lib/dateTime";
 import { ADMIN_STATUS_LABEL, isProjectStatus } from "@/lib/projectWorkflow";
 import { hasAdminPermission } from "@/lib/adminPermissions";
 import ContactInquiries from "@/components/admin/ContactInquiries";
+import { requestFilter, matchesRequest, requestFilters } from "@/lib/requestFilters";
+import SessionProgress from "@/components/ui/SessionProgress";
+import { FlowAvatar } from "@/components/ui/FlowNavigation";
 import StatusBadge from "@/components/ui/StatusBadge";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +17,7 @@ export const dynamic = "force-dynamic";
 export default async function FlowProjectsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string; q?: string }>;
+  searchParams: Promise<{ view?: string; q?: string; filter?: string }>;
 }) {
   const admin = await requireAdminPage("operations.manage");
   const canManageFinance = hasAdminPermission(admin.role, "finance.manage");
@@ -23,8 +26,10 @@ export default async function FlowProjectsPage({
   const history = query.view === "history";
   const q = typeof query.q === "string" ? query.q.trim().slice(0, 100) : "";
   const now = new Date();
-  const [contacts, records] = await Promise.all([
-    inbox
+  const filter = requestFilter(inbox ? query.filter : null);
+  const showContacts = inbox && ["all", "new", "contact"].includes(filter);
+  const [contacts, projects] = await Promise.all([
+    showContacts
       ? prisma.contactMessage.findMany({
           where: {
             isRead: false,
@@ -97,6 +102,9 @@ export default async function FlowProjectsPage({
       select: {
         id: true,
         clientId: true,
+        createdAt: true,
+        estimatedPrice: canManageFinance,
+        estimatedPriceMax: canManageFinance,
         title: true,
         status: true,
         kind: true,
@@ -133,25 +141,28 @@ export default async function FlowProjectsPage({
       })
     : [];
   const byEmail = new Map(clients.map((client) => [client.email, client.id]));
+  const records = projects.filter((project) => matchesRequest(project, filter));
   const columns = history ? FLOW_STAGES : FLOW_STAGES.filter((stage) => stage.id !== "finished");
   return (
     <div className="studio-page">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="studio-eyebrow">COOLINK FLOW · OPERACJE</p>
+          <p className="studio-eyebrow">{inbox ? "REZERWACJE / SKRZYNKA" : "REALIZACJA / PROJEKTY"}</p>
           <h1 className="studio-page-title">
             {inbox ? "Zgłoszenia" : history ? "Historia projektów" : "Projekty"}
           </h1>
           <p className="studio-page-description">
-            Od pomysłu do ostatniej sesji. Ustal szczegóły, zaplanuj termin i prowadź kolejne sesje.
+            {inbox
+              ? "Przejrzyj pomysły klientów, przygotuj wycenę i ustal termin."
+              : "Prowadź projekt od pierwszego pomysłu do ostatniej sesji."}
           </p>
         </div>
-        <Link href="/admin/clients" className="studio-primary-link">
-          Klienci i nowe projekty
+        <Link href="/admin/calendar?action=new" className="studio-primary-link">
+          + Projekt i wizyta
         </Link>
       </header>
       <div className="studio-panel flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Widok projektów" className="flex flex-wrap gap-2">
+        <nav aria-label="Widok projektów" className="flow-segment">
           {[
             ["", "Aktywne"],
             ["requests", "Zgłoszenia"],
@@ -160,7 +171,7 @@ export default async function FlowProjectsPage({
             <Link
               key={label}
               aria-current={(query.view || "") === value ? "page" : undefined}
-              className={(query.view || "") === value ? "studio-primary-link" : "studio-secondary-link"}
+              className="studio-view-switch"
               href={`${value === "requests" ? "/admin/requests" : "/admin/projects"}?${new URLSearchParams({ ...(value === "history" ? { view: value } : {}), ...(q ? { q } : {}) })}`}
             >
               {label}
@@ -168,12 +179,13 @@ export default async function FlowProjectsPage({
           ))}
         </nav>
         <form className="flex min-w-0 flex-wrap gap-2" action={inbox ? "/admin/requests" : "/admin/projects"}>
+          {inbox && <input type="hidden" name="filter" value={filter} />}
           {query.view && <input type="hidden" name="view" value={query.view} />}
           <input
             className="studio-input !w-auto max-w-full"
             name="q"
             aria-label="Szukaj projektu lub klienta"
-            placeholder="Szukaj projektu lub klienta"
+            placeholder="Projekt lub klient"
             defaultValue={q}
           />
           <button className="studio-secondary-link" type="submit">
@@ -182,6 +194,25 @@ export default async function FlowProjectsPage({
         </form>
       </div>
       {inbox && (
+        <nav aria-label="Filtry zgłoszeń" className="flow-filter">
+          {requestFilters.map(([id, label]) => (
+            <Link
+              key={id}
+              href={"/admin/requests?" + new URLSearchParams({ filter: id, ...(q ? { q } : {}) })}
+              aria-current={filter === id ? "page" : undefined}
+            >
+              {label}
+            </Link>
+          ))}
+          {showContacts && !contacts.length && filter !== "contact" && (
+            <Link href="/admin/messages#contact-history">Historia zapytań</Link>
+          )}
+          <Link className="ml-auto" href="/admin/clients">
+            Klienci →
+          </Link>
+        </nav>
+      )}
+      {showContacts && (contacts.length > 0 || filter === "contact") && (
         <ContactInquiries
           inquiries={contacts.map((item) => ({
             ...item,
@@ -190,17 +221,24 @@ export default async function FlowProjectsPage({
           }))}
         />
       )}
-      <p className="text-sm text-ink-grey">{records.length} projektów w tym widoku</p>
-      <div className="flow-board" aria-label="Etapy projektów">
+      {!inbox && (
+        <div className="flow-between">
+          <p className="text-sm text-ink-grey">Liczba projektów · {records.length}</p>
+          <Link className="flow-link" href="/admin/clients">
+            Klienci i nowe projekty →
+          </Link>
+        </div>
+      )}
+      <div className={inbox ? "flow-inbox" : "flow-board"} aria-label="Etapy projektów">
         {columns.map((stage) => {
           const items = records.filter((project) => flowStage(project.status) === stage.id);
-          if (
-            (stage.id === "unknown" || history || (inbox && !["inbox", "waiting"].includes(stage.id))) &&
-            !items.length
-          )
-            return null;
+          if ((stage.id === "unknown" || history || inbox) && !items.length) return null;
           return (
-            <section key={stage.id} className="flow-board-column" aria-label={stage.label}>
+            <section
+              key={stage.id}
+              className={inbox ? "studio-panel" : "flow-board-column"}
+              aria-label={stage.label}
+            >
               <h2 className="flex items-center justify-between gap-2 font-semibold">
                 {stage.label}
                 <span className="text-sm text-ink-grey">{items.length}</span>
@@ -220,12 +258,24 @@ export default async function FlowProjectsPage({
                     (!visit.serviceType || visit.serviceType === "tattoo"),
                 ).length;
                 return (
-                  <article className="flow-board-card" key={project.id}>
+                  <article className={inbox ? "flow-request" : "flow-board-card"} key={project.id}>
                     <Link href={flowProjectHref(project.clientId, project.id)} className="block min-w-0">
+                      {inbox && (
+                        <FlowAvatar name={project.client.firstName + " " + project.client.lastName} />
+                      )}
                       <p className="text-xs text-ink-grey">
                         {project.client.firstName} {project.client.lastName}
                       </p>
                       <h3 className="mt-1 break-words font-semibold">{project.title}</h3>
+                      {inbox && (
+                        <time className="text-xs text-ink-grey" dateTime={project.createdAt.toISOString()}>
+                          {formatCoolinkDateTime(project.createdAt, {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                          })}
+                        </time>
+                      )}
                       <div className="mt-2">
                         <StatusBadge status={project.status}>
                           {isProjectStatus(project.status)
@@ -236,12 +286,16 @@ export default async function FlowProjectsPage({
                       {project.clientArchivedAt && (
                         <p className="mt-2 text-xs text-ink-grey">W archiwum klienta</p>
                       )}
-                      {project.kind === "tattoo" && (
-                        <p className="mt-2 text-xs text-ink-grey">
-                          Ukończone sesje: {finished}
-                          {project.estimatedSessionsMin
-                            ? ` / ${project.estimatedSessionsMin}${project.estimatedSessionsMax && project.estimatedSessionsMax !== project.estimatedSessionsMin ? `–${project.estimatedSessionsMax}` : ""}`
-                            : ""}
+                      {project.kind === "tattoo" && (!inbox || finished > 0) && (
+                        <SessionProgress project={project} completed={finished} />
+                      )}
+                      {canManageFinance && project.estimatedPrice != null && (
+                        <p className="text-xs font-medium">
+                          Wycena · {project.estimatedPrice}
+                          {project.estimatedPriceMax && project.estimatedPriceMax !== project.estimatedPrice
+                            ? "–" + project.estimatedPriceMax
+                            : ""}{" "}
+                          zł
                         </p>
                       )}
                       {project.nextAction && (
@@ -254,10 +308,7 @@ export default async function FlowProjectsPage({
                       )}
                     </Link>
                     {inbox && (
-                      <div
-                        className="mt-3 space-y-2 border-t border-ink-white/10 pt-3"
-                        aria-label="Obsługa zgłoszenia"
-                      >
+                      <div className="flow-request-actions" aria-label="Obsługa zgłoszenia">
                         <p className="text-xs text-ink-grey">
                           {project.status === "awaiting_deposit"
                             ? "Sprawdź zadatek przed potwierdzeniem"
@@ -337,7 +388,7 @@ export default async function FlowProjectsPage({
                         Wizyta · {formatCoolinkDateTime(next.startsAt)}
                       </Link>
                     )}
-                    <div className="mt-3 flex flex-wrap gap-2">
+                    <div className={inbox ? "flow-request-tools" : "mt-3 flex flex-wrap gap-2"}>
                       <Link
                         className="studio-secondary-link"
                         href={`${flowProjectHref(project.clientId, project.id)}&action=inspirations`}
@@ -365,7 +416,11 @@ export default async function FlowProjectsPage({
           );
         })}
       </div>
-      {!records.length && <p className="studio-panel text-sm text-ink-grey">Nie znaleziono projektów.</p>}
+      {!records.length && !contacts.length && (
+        <p className="studio-panel flow-empty">
+          {inbox ? "Brak zgłoszeń w tym widoku." : "Nie znaleziono projektów."}
+        </p>
+      )}
     </div>
   );
 }

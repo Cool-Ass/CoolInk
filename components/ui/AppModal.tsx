@@ -20,7 +20,8 @@ export default function AppModal({ title, subtitle, size = "md", presentation = 
   useEffect(() => {
     const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const releaseScrollLock = acquireBodyScrollLock();
-    dialogRef.current?.focus();
+    const preferred = dialogRef.current?.querySelector<HTMLElement>("[data-initial-focus]");
+    (preferred ?? dialogRef.current)?.focus();
     const handleKeyDown = (event: KeyboardEvent) => {
       const dialog = dialogRef.current;
       const dialogs = Array.from(document.querySelectorAll<HTMLElement>("[role='dialog']"));

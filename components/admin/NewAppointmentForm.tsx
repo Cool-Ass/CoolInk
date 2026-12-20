@@ -16,10 +16,10 @@ const emptyValues = { projectChoice: "", clientId: "", projectTitle: "", project
 type ProjectOption = { id: string; title: string; client: { id?: string; firstName: string; lastName: string } };
 type ClientOption = { id: string; firstName: string; lastName: string };
 
-export default function NewAppointmentForm({ projects, clients = [], fixedClient, initialProject, label = "+ ZAPLANUJ WIZYTĘ" }: { projects: ProjectOption[]; clients?: ClientOption[]; fixedClient?: ClientOption; initialProject?: ProjectOption; label?: string }) {
+export default function NewAppointmentForm({ projects, clients = [], fixedClient, initialProject, initiallyOpen = false, label = "+ ZAPLANUJ WIZYTĘ" }: { projects: ProjectOption[]; clients?: ClientOption[]; fixedClient?: ClientOption; initialProject?: ProjectOption; initiallyOpen?: boolean; label?: string }) {
   const router = useRouter();
   const { showToast } = useToast();
-  const [open, setOpen] = useState(Boolean(initialProject));
+  const [open, setOpen] = useState(initiallyOpen || Boolean(initialProject));
   const [newClient, setNewClient] = useState({ firstName: "", lastName: "", email: "", phone: "" });
   const [saving, setSaving] = useState(false);
   const [values, setValues] = useState(() => ({ ...emptyValues, clientId: fixedClient?.id ?? initialProject?.client.id ?? "", projectChoice: initialProject?.id ?? (fixedClient && projects.length === 0 ? NEW_PROJECT : "") }));

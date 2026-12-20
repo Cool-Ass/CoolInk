@@ -4,10 +4,10 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/admin/ToastProvider";
 
-export default function NewClientForm({ initialEmail = "" }: { initialEmail?: string }) {
+export default function NewClientForm({ initialEmail = "", initiallyOpen = false }: { initiallyOpen?: boolean; initialEmail?: string }) {
   const router = useRouter();
   const { showToast } = useToast();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initiallyOpen);
   const [saving, setSaving] = useState(false);
   const [values, setValues] = useState({
     firstName: "",
